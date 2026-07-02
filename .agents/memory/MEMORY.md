@@ -1,0 +1,1 @@
+- [Parallel subagent builds for multi-page frontend apps](parallel-subagent-pages.md) — share a small contract file set first, then split remaining pages across parallel design subagents.

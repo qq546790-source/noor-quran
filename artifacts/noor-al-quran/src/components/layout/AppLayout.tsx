@@ -1,0 +1,96 @@
+import { useSettings } from "@/hooks/use-settings";
+import { Link, useLocation } from "wouter";
+import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar } from "lucide-react";
+import { ReactNode } from "react";
+
+const navItems = [
+  { href: "/", labelEn: "Home", labelAr: "الرئيسية", icon: Home },
+  { href: "/quran", labelEn: "Quran", labelAr: "القرآن", icon: BookOpen },
+  { href: "/search", labelEn: "Search", labelAr: "بحث", icon: Search },
+  { href: "/prayer-times", labelEn: "Prayer", labelAr: "الصلاة", icon: Clock },
+  { href: "/qibla", labelEn: "Qibla", labelAr: "القبلة", icon: Compass },
+  { href: "/tasbih", labelEn: "Tasbih", labelAr: "تسبيح", icon: LayoutDashboard },
+  { href: "/asma-ul-husna", labelEn: "99 Names", labelAr: "أسماء الله", icon: MoonStar },
+  { href: "/bookmarks", labelEn: "Bookmarks", labelAr: "المحفوظات", icon: Heart },
+  { href: "/settings", labelEn: "Settings", labelAr: "الإعدادات", icon: Settings },
+];
+
+export function AppLayout({ children }: { children: ReactNode }) {
+  const { settings } = useSettings();
+  const [location] = useLocation();
+
+  const isRtl = settings.language === "ar";
+
+  return (
+    <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background islamic-pattern transition-colors duration-300">
+      {/* Sidebar for Desktop */}
+      <aside className="hidden md:flex w-64 flex-col border-x bg-card/80 backdrop-blur-md">
+        <div className="p-6 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <h1 className="text-xl font-bold font-arabic-ui text-foreground">
+            {isRtl ? "نور القرآن" : "Noor Al-Quran"}
+          </h1>
+        </div>
+        <nav className="flex-1 px-4 space-y-2 overflow-y-auto pb-4">
+          {navItems.map((item) => {
+            const isActive = location === item.href;
+            return (
+              <Link key={item.href} href={item.href}>
+                <div className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${
+                  isActive 
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" 
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                }`}>
+                  <item.icon className="w-5 h-5" />
+                  <span className={`font-medium ${isRtl ? "font-arabic-ui" : ""}`}>
+                    {isRtl ? item.labelAr : item.labelEn}
+                  </span>
+                </div>
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col min-w-0 pb-20 md:pb-0 h-[100dvh] overflow-y-auto">
+        {/* Mobile Header */}
+        <header className="md:hidden flex items-center justify-between p-4 border-b bg-card/80 backdrop-blur-md sticky top-0 z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground">
+              <BookOpen className="w-4 h-4" />
+            </div>
+            <h1 className="text-lg font-bold font-arabic-ui text-foreground">
+              {isRtl ? "نور القرآن" : "Noor Al-Quran"}
+            </h1>
+          </div>
+        </header>
+        
+        <div className="flex-1 p-4 md:p-8 max-w-5xl mx-auto w-full">
+          {children}
+        </div>
+      </main>
+
+      {/* Bottom Nav for Mobile */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 border-t bg-card/90 backdrop-blur-xl z-50 px-2 py-2 flex items-center justify-around">
+        {navItems.slice(0, 5).map((item) => {
+          const isActive = location === item.href;
+          return (
+            <Link key={item.href} href={item.href}>
+              <div className={`flex flex-col items-center gap-1 p-2 rounded-lg ${
+                isActive ? "text-primary" : "text-muted-foreground"
+              }`}>
+                <item.icon className={`w-6 h-6 ${isActive ? "fill-primary/20" : ""}`} />
+                <span className="text-[10px] font-medium">
+                  {isRtl ? item.labelAr : item.labelEn}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
