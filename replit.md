@@ -9,6 +9,7 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - Almost all features are frontend-only with no backend; the exception is the community/friends feature, which uses Clerk auth + the `api-server`/Postgres backend.
+- `pnpm --filter @workspace/noor-al-quran run build:mobile` — builds the same web app with root-relative paths for the Android wrapper; `pnpm --filter @workspace/noor-al-quran run cap:sync` also syncs it into `android/`. See `artifacts/noor-al-quran/ANDROID.md` for the full Android build/signing/publish flow (via GitHub Actions, since this Replit container has no Android SDK/Gradle).
 
 ## Stack
 
@@ -20,6 +21,7 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - Fonts: Amiri, Noto Naskh Arabic (Quran text), Cairo/Tajawal/IBM Plex Sans Arabic (UI, via Google Fonts)
 - PWA: `vite-plugin-pwa` (Workbox `generateSW`) — installable app with offline support; service worker precaches the app shell and runtime-caches the three external APIs plus Google Fonts
 - `api-server` (Express 5 + Drizzle/Postgres) now backs the community/friends feature (accounts, friend requests/graph, shared Khatma plans); `mockup-sandbox` remains unused by Noor Al-Quran
+- Android: the same web app is wrapped natively via Capacitor (`artifacts/noor-al-quran/capacitor.config.ts`, `android/` project) — app name "SALATI", id `com.salati.noorquran`; built/signed via GitHub Actions (`.github/workflows/android-build.yml`) since Replit's container has no Android SDK/Gradle. See `artifacts/noor-al-quran/ANDROID.md`.
 
 ## Where things live
 
