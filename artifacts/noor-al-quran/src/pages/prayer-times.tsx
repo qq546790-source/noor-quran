@@ -11,29 +11,64 @@ export default function PrayerTimes() {
   const { settings } = useSettings();
   const isRtl = settings.language === "ar";
 
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [location, setLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
+  const [locStatus, setLocStatus] = useState<string | null>(null);
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
+  const [placeName, setPlaceName] = useState<string | null>(null);
+  const [isLocating, setIsLocating] = useState(false);
+
+  const reverseGeocode = async (lat: number, lng: number) => {
+    try {
+      const res = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=${isRtl ? "ar" : "en"}`
+      );
+      const data = await res.json();
+      const parts = [data.locality || data.city, data.principalSubdivision, data.countryName].filter(Boolean);
+      setPlaceName(parts.length ? parts.join(", ") : null);
+    } catch (e) {
+      setPlaceName(null);
+    }
+  };
 
   const requestLocation = () => {
     setLocError(null);
+    setPlaceName(null);
     if ("geolocation" in navigator) {
+      setIsLocating(true);
+      setLocStatus(isRtl ? "جارٍ تحديد موقعك بدقة..." : "Pinpointing your exact location...");
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          setLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          const { latitude, longitude, accuracy } = pos.coords;
+          setLocation({ lat: latitude, lng: longitude, accuracy });
+          setIsLocating(false);
+          setLocStatus(null);
+          reverseGeocode(latitude, longitude);
         },
         (err) => {
-          setLocError("Location access denied. Please enter city manually.");
-        }
+          setIsLocating(false);
+          setLocStatus(null);
+          const msg =
+            err.code === err.PERMISSION_DENIED
+              ? isRtl
+                ? "تم رفض إذن الموقع. الرجاء إدخال المدينة يدويًا أو تفعيل صلاحية الموقع من إعدادات المتصفح."
+                : "Location access denied. Please enable location permission in your browser or enter your city manually."
+              : isRtl
+              ? "تعذر تحديد الموقع بدقة. الرجاء إدخال المدينة يدويًا."
+              : "Unable to pinpoint your location. Please enter your city manually.";
+          setLocError(msg);
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     } else {
-      setLocError("Geolocation not supported.");
+      setLocError(isRtl ? "الموقع الجغرافي غير مدعوم في هذا المتصفح." : "Geolocation not supported in this browser.");
     }
   };
 
   useEffect(() => {
     requestLocation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const searchManualLocation = async () => {
@@ -43,12 +78,13 @@ export default function PrayerTimes() {
       const data = await res.json();
       if (data.data) {
         setLocation({ lat: parseFloat(data.data.latitude), lng: parseFloat(data.data.longitude) });
+        setPlaceName(`${city}, ${country}`);
         setLocError(null);
       } else {
-        setLocError("City not found.");
+        setLocError(isRtl ? "لم يتم العثور على المدينة." : "City not found.");
       }
     } catch (e) {
-      setLocError("Failed to find location.");
+      setLocError(isRtl ? "فشل تحديد الموقع." : "Failed to find location.");
     }
   };
 
@@ -131,7 +167,9 @@ export default function PrayerTimes() {
       {!location && !locError ? (
         <Card className="p-12 flex flex-col items-center justify-center text-center space-y-4">
           <MapPin className="w-12 h-12 text-primary animate-bounce" />
-          <h2 className="text-xl font-semibold">{isRtl ? "تحديد الموقع..." : "Detecting Location..."}</h2>
+          <h2 className="text-xl font-semibold">
+            {locStatus || (isRtl ? "تحديد الموقع..." : "Detecting Location...")}
+          </h2>
         </Card>
       ) : locError && !location ? (
         <Card className="p-6 space-y-4 bg-card/80 backdrop-blur-md">
@@ -176,8 +214,19 @@ export default function PrayerTimes() {
                 </h2>
                 <p className="text-lg opacity-90 flex items-center justify-center md:justify-start gap-2">
                   <MapPin className="w-4 h-4" />
-                  {timingsData.meta.timezone}
+                  {placeName || timingsData.meta.timezone}
                 </p>
+                {location?.accuracy != null && (
+                  <button
+                    onClick={requestLocation}
+                    disabled={isLocating}
+                    className="text-xs opacity-70 hover:opacity-100 underline underline-offset-2 transition-opacity disabled:opacity-40"
+                  >
+                    {isRtl
+                      ? `دقة الموقع: ${Math.round(location.accuracy)} م • تحديث الموقع`
+                      : `Accuracy: ${Math.round(location.accuracy)}m • Refresh location`}
+                  </button>
+                )}
               </div>
 
               <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 text-center min-w-[200px] border border-white/20">
