@@ -13,7 +13,7 @@ export interface PrayerNotificationSettings {
 
 export interface Settings {
   language: "ar" | "en";
-  theme: "light" | "dark";
+  theme: "light" | "dark" | "night";
   quranFontSize: number;
   translation: string;
   translations: string[];
@@ -63,11 +63,8 @@ export function useSettings() {
     window.localStorage.setItem("noor_settings", JSON.stringify(settings));
     
     // Apply theme
-    if (settings.theme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    document.documentElement.classList.toggle("dark", settings.theme === "dark" || settings.theme === "night");
+    document.documentElement.classList.toggle("night", settings.theme === "night");
 
     // Apply dir
     document.documentElement.dir = settings.language === "ar" ? "rtl" : "ltr";

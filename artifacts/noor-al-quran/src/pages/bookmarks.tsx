@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { bookmarksStore, notesStore, historyStore, Bookmark, AyahNote, HistoryEntry } from "@/lib/storage";
 import { Link } from "wouter";
-import { Trash2, Edit2, Bookmark as BookmarkIcon, BookOpen, Clock, Heart } from "lucide-react";
+import { Trash2, Edit2, Bookmark as BookmarkIcon, BookOpen, Clock, Heart, FileDown } from "lucide-react";
+import { jsPDF } from "jspdf";
+import { toast } from "sonner";
 
 export default function Bookmarks() {
   const { settings } = useSettings();
@@ -35,6 +37,80 @@ export default function Bookmarks() {
     setHistory([]);
   };
 
+  const handleExportPdf = () => {
+    if (bookmarks.length === 0 && notes.length === 0) {
+      toast.error(isRtl ? "لا توجد محفوظات أو ملاحظات للتصدير" : "No bookmarks or notes to export");
+      return;
+    }
+
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 48;
+    let y = margin;
+
+    const addTitle = (text: string) => {
+      doc.setFontSize(18);
+      doc.setFont("helvetica", "bold");
+      doc.text(text, pageWidth / 2, y, { align: "center" });
+      y += 28;
+    };
+
+    const addSection = (text: string) => {
+      if (y > 760) {
+        doc.addPage();
+        y = margin;
+      }
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text(text, margin, y);
+      y += 20;
+      doc.setDrawColor(200);
+      doc.line(margin, y - 8, pageWidth - margin, y - 8);
+    };
+
+    const addLine = (text: string, opts: { bold?: boolean; size?: number } = {}) => {
+      doc.setFont("helvetica", opts.bold ? "bold" : "normal");
+      doc.setFontSize(opts.size || 11);
+      const wrapped = doc.splitTextToSize(text, pageWidth - margin * 2);
+      wrapped.forEach((line: string) => {
+        if (y > 780) {
+          doc.addPage();
+          y = margin;
+        }
+        doc.text(line, margin, y);
+        y += 16;
+      });
+    };
+
+    addTitle("Noor Al-Quran - Bookmarks & Notes");
+    y += 8;
+
+    if (bookmarks.length > 0) {
+      addSection(`Bookmarks (${bookmarks.length})`);
+      y += 4;
+      bookmarks.forEach((b) => {
+        addLine(`${b.surahName} - Ayah ${b.ayahNumber}`, { bold: true, size: 12 });
+        if (b.arabicText) addLine(b.arabicText, { size: 11 });
+        y += 8;
+      });
+      y += 10;
+    }
+
+    if (notes.length > 0) {
+      addSection(`Notes (${notes.length})`);
+      y += 4;
+      notes.forEach((n) => {
+        addLine(`${n.surahName} - Ayah ${n.ayahNumber}`, { bold: true, size: 12 });
+        addLine(n.note, { size: 11 });
+        addLine(new Date(n.updatedAt).toLocaleDateString(), { size: 9 });
+        y += 8;
+      });
+    }
+
+    doc.save("noor-al-quran-bookmarks.pdf");
+    toast.success(isRtl ? "تم تصدير الملف بنجاح" : "PDF exported successfully");
+  };
+
   const EmptyState = ({ icon: Icon, title, desc }: { icon: any, title: string, desc: string }) => (
     <div className="flex flex-col items-center justify-center py-16 text-center space-y-4">
       <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center">
@@ -47,15 +123,23 @@ export default function Bookmarks() {
 
   return (
     <div className="space-y-8 pb-8 animate-in fade-in duration-500">
-      <div>
-        <h1 className={`text-3xl font-bold ${isRtl ? 'font-arabic-ui' : ''}`}>
-          {isRtl ? "المحفوظات والسجل" : "Bookmarks & History"}
-        </h1>
-        <p className="text-muted-foreground mt-2">
-          {isRtl
-            ? "الآيات المحفوظة والملاحظات وسجل القراءة"
-            : "Your saved ayahs, notes, and reading history"}
-        </p>
+      <div className="flex items-start justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className={`text-3xl font-bold ${isRtl ? 'font-arabic-ui' : ''}`}>
+            {isRtl ? "المحفوظات والسجل" : "Bookmarks & History"}
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            {isRtl
+              ? "الآيات المحفوظة والملاحظات وسجل القراءة"
+              : "Your saved ayahs, notes, and reading history"}
+          </p>
+        </div>
+        {(bookmarks.length > 0 || notes.length > 0) && (
+          <Button variant="outline" className="gap-2" onClick={handleExportPdf}>
+            <FileDown className="w-4 h-4" />
+            {isRtl ? "تصدير PDF" : "Export as PDF"}
+          </Button>
+        )}
       </div>
 
       <Tabs defaultValue="bookmarks" className="w-full">

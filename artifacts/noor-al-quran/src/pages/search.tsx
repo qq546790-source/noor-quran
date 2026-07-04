@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useSettings } from "@/hooks/use-settings";
@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, ArrowRight } from "lucide-react";
+import { Search, ArrowRight, Mic, MicOff } from "lucide-react";
+import { toast } from "sonner";
 
 interface SearchResult {
   number: number;
@@ -27,6 +28,40 @@ export default function QuranSearch() {
   const [keyword, setKeyword] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [edition, setEdition] = useState("quran-uthmani"); // Default to Arabic text
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  const speechSupported = typeof window !== "undefined" && (("SpeechRecognition" in window) || ("webkitSpeechRecognition" in window));
+
+  const handleVoiceSearch = () => {
+    if (!speechSupported) {
+      toast.error(isRtl ? "متصفحك لا يدعم البحث الصوتي" : "Your browser doesn't support voice search");
+      return;
+    }
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    const SpeechRecognitionCtor = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = edition === "quran-uthmani" || isRtl ? "ar-SA" : "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => {
+      setIsListening(false);
+      toast.error(isRtl ? "تعذر التعرف على الصوت" : "Could not recognize speech");
+    };
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setKeyword(transcript);
+      setActiveSearch(transcript.trim());
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["search", activeSearch, edition],
@@ -85,14 +120,24 @@ export default function QuranSearch() {
             </SelectContent>
           </Select>
           
-          <div className="flex-1 relative">
+          <div className="flex-1 relative flex items-center">
             <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
-              placeholder={isRtl ? "اكتب كلمة للبحث..." : "Type a word to search..."}
+              placeholder={isRtl ? "اكتب كلمة للبحث أو استخدم المايكروفون..." : "Type a word or use the microphone..."}
               className="w-full h-12 rounded-xl border-none bg-transparent focus-visible:ring-0 text-lg px-4"
               dir={edition === "quran-uthmani" || isRtl ? "rtl" : "ltr"}
             />
+            <button
+              type="button"
+              onClick={handleVoiceSearch}
+              title={isRtl ? "بحث صوتي" : "Voice search"}
+              className={`shrink-0 mx-2 p-2 rounded-full transition-colors ${
+                isListening ? "bg-destructive/10 text-destructive animate-pulse" : "text-muted-foreground hover:text-primary hover:bg-primary/10"
+              }`}
+            >
+              {isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+            </button>
           </div>
           
           <Button type="submit" className="h-12 px-8 rounded-xl shrink-0 gap-2">
@@ -100,6 +145,11 @@ export default function QuranSearch() {
             {isRtl ? "بحث" : "Search"}
           </Button>
         </form>
+        {isListening && (
+          <p className="text-center text-sm text-primary py-2 animate-pulse">
+            {isRtl ? "جارٍ الاستماع..." : "Listening..."}
+          </p>
+        )}
       </Card>
 
       {/* Results Section */}

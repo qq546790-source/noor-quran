@@ -10,7 +10,177 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: friends
+    description: Community / friends operations
 paths:
+  /friends/profile/me:
+    get:
+      operationId: getMyProfile
+      tags: [friends]
+      summary: Get the current user's community profile
+      responses:
+        "200":
+          description: Profile found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: No profile yet
+        "401":
+          description: Unauthorized
+    put:
+      operationId: upsertMyProfile
+      tags: [friends]
+      summary: Create or update the current user's community profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertProfileBody"
+      responses:
+        "200":
+          description: Profile saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "400":
+          description: Invalid body / username taken
+        "401":
+          description: Unauthorized
+  /friends/search:
+    get:
+      operationId: searchUsers
+      tags: [friends]
+      summary: Search for a user by exact username
+      parameters:
+        - name: username
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+  /friends/requests:
+    get:
+      operationId: listFriendRequests
+      tags: [friends]
+      summary: List incoming pending friend requests
+      responses:
+        "200":
+          description: List of requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FriendRequest"
+        "401":
+          description: Unauthorized
+    post:
+      operationId: sendFriendRequest
+      tags: [friends]
+      summary: Send a friend request by username
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FriendRequestInput"
+      responses:
+        "201":
+          description: Request sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendRequest"
+        "400":
+          description: Invalid request
+        "401":
+          description: Unauthorized
+  /friends/requests/{id}/accept:
+    post:
+      operationId: acceptFriendRequest
+      tags: [friends]
+      summary: Accept a pending friend request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FriendRequest"
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+  /friends/requests/{id}/decline:
+    post:
+      operationId: declineFriendRequest
+      tags: [friends]
+      summary: Decline a pending friend request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Request declined
+        "404":
+          description: Not found
+        "401":
+          description: Unauthorized
+  /friends:
+    get:
+      operationId: listFriends
+      tags: [friends]
+      summary: List accepted friends with their shared progress
+      responses:
+        "200":
+          description: List of friends
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+  /friends/{userId}:
+    delete:
+      operationId: removeFriend
+      tags: [friends]
+      summary: Remove a friend
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed
+        "401":
+          description: Unauthorized
   /healthz:
     get:
       operationId: healthCheck
@@ -33,4 +203,76 @@ components:
           type: string
       required:
         - status
+    UserProfile:
+      type: object
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        currentStreak:
+          type: integer
+        totalAyahsRead:
+          type: integer
+        khatmaProgressPercent:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - userId
+        - username
+        - displayName
+        - currentStreak
+        - totalAyahsRead
+        - khatmaProgressPercent
+        - updatedAt
+    UpsertProfileBody:
+      type: object
+      properties:
+        username:
+          type: string
+        displayName:
+          type: string
+        currentStreak:
+          type: integer
+        totalAyahsRead:
+          type: integer
+        khatmaProgressPercent:
+          type: integer
+      required:
+        - username
+        - displayName
+    FriendRequestInput:
+      type: object
+      properties:
+        username:
+          type: string
+      required:
+        - username
+    FriendRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        requesterId:
+          type: string
+        addresseeId:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, declined]
+        createdAt:
+          type: string
+          format: date-time
+        requesterProfile:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - id
+        - requesterId
+        - addresseeId
+        - status
+        - createdAt
 

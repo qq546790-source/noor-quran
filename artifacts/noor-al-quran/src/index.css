@@ -1,3 +1,4 @@
+@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -164,6 +165,48 @@
   --sidebar-accent: 222 25% 20%;
   --sidebar-accent-foreground: 40 25% 95%;
   --sidebar-ring: 158 38% 50%;
+}
+
+/* NIGHT READING MODE - low blue light, warm amber tones for comfortable low-light reading */
+.night {
+  --background: 20 35% 8%;
+  --foreground: 30 45% 82%;
+
+  --border: 20 30% 16%;
+  --input: 20 30% 16%;
+  --ring: 25 55% 45%;
+
+  --card: 20 32% 10%;
+  --card-foreground: 30 45% 82%;
+  --card-border: 20 30% 16%;
+
+  --popover: 20 32% 10%;
+  --popover-foreground: 30 45% 82%;
+  --popover-border: 20 30% 16%;
+
+  --primary: 25 55% 45%;
+  --primary-foreground: 30 45% 95%;
+
+  --secondary: 20 28% 15%;
+  --secondary-foreground: 30 45% 82%;
+
+  --muted: 20 28% 15%;
+  --muted-foreground: 25 25% 55%;
+
+  --accent: 35 50% 48%;
+  --accent-foreground: 20 35% 10%;
+
+  --destructive: 8 55% 40%;
+  --destructive-foreground: 30 45% 92%;
+
+  --sidebar: 20 35% 8%;
+  --sidebar-foreground: 30 45% 82%;
+  --sidebar-border: 20 30% 16%;
+  --sidebar-primary: 25 55% 45%;
+  --sidebar-primary-foreground: 30 45% 95%;
+  --sidebar-accent: 20 28% 15%;
+  --sidebar-accent-foreground: 30 45% 82%;
+  --sidebar-ring: 25 55% 45%;
 }
 
 @layer base {

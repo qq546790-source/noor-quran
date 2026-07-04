@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger } from "@/components/ui/drawer";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Play, Pause, Download, ChevronLeft, ChevronRight, Bookmark, BookmarkCheck, BookOpen, MessageSquare, Plus, Minus, Brain, Share2 } from "lucide-react";
+import { Play, Pause, Download, ChevronLeft, ChevronRight, Bookmark, BookmarkCheck, BookOpen, MessageSquare, Plus, Minus, Brain, Share2, Volume2, VolumeX, ListMusic } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { bookmarksStore, notesStore, historyStore, memorizationStore } from "@/lib/storage";
 import { toPng } from "html-to-image";
 import { toast } from "@/hooks/use-toast";
@@ -385,6 +386,26 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
                     >
                       {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
                     </Button>
+                    <Dialog>
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10"
+                          title={isRtl ? "مقارنة القراء" : "Compare reciters"}
+                        >
+                          <ListMusic className="w-4 h-4" />
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="max-w-lg">
+                        <DialogHeader>
+                          <DialogTitle className="font-arabic-ui">
+                            {isRtl ? `مقارنة القراء - آية ${ayah.numberInSurah}` : `Compare Reciters - Ayah ${ayah.numberInSurah}`}
+                          </DialogTitle>
+                        </DialogHeader>
+                        <ReciterComparison surahNumber={surahNumber} ayahNumber={ayah.numberInSurah} isRtl={isRtl} />
+                      </DialogContent>
+                    </Dialog>
                     <Button 
                       variant="ghost" 
                       size="icon" 
@@ -524,21 +545,58 @@ function TafsirView({ surahNumber, ayahNumber, tafsirId, tafsirList, updateSetti
       return res.json();
     }
   });
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const ttsSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+
+  useEffect(() => {
+    return () => {
+      if (ttsSupported) window.speechSynthesis.cancel();
+    };
+  }, [ttsSupported]);
+
+  const toggleSpeak = () => {
+    if (!ttsSupported || !data?.text) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(data.text);
+    utterance.lang = "ar-SA";
+    utterance.rate = 0.9;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.speak(utterance);
+    setIsSpeaking(true);
+  };
 
   return (
     <div className="space-y-6">
-      {tafsirList && (
-        <Select value={tafsirId.toString()} onValueChange={(val) => updateSettings({ tafsir: parseInt(val, 10) })}>
-          <SelectTrigger className="w-full md:w-[300px]">
-            <SelectValue placeholder="Select Tafsir" />
-          </SelectTrigger>
-          <SelectContent>
-            {tafsirList.map((t: any) => (
-              <SelectItem key={t.id} value={t.id.toString()}>{t.name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+      <div className="flex items-center gap-3 flex-wrap">
+        {tafsirList && (
+          <Select value={tafsirId.toString()} onValueChange={(val) => updateSettings({ tafsir: parseInt(val, 10) })}>
+            <SelectTrigger className="w-full md:w-[300px]">
+              <SelectValue placeholder="Select Tafsir" />
+            </SelectTrigger>
+            <SelectContent>
+              {tafsirList.map((t: any) => (
+                <SelectItem key={t.id} value={t.id.toString()}>{t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {ttsSupported && data?.text && (
+          <Button
+            variant={isSpeaking ? "default" : "outline"}
+            size="sm"
+            className="gap-2"
+            onClick={toggleSpeak}
+          >
+            {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {isSpeaking ? "إيقاف" : "استمع للتفسير"}
+          </Button>
+        )}
+      </div>
 
       {isLoading ? (
         <div className="space-y-4 py-8">
@@ -551,6 +609,91 @@ function TafsirView({ surahNumber, ayahNumber, tafsirId, tafsirList, updateSetti
           {data?.text}
         </div>
       )}
+    </div>
+  );
+}
+
+const reciterOptions = [
+  { id: "ar.alafasy", name: "Mishary Rashid Alafasy" },
+  { id: "ar.abdulbasitmurattal", name: "AbdulBaset AbdulSamad" },
+  { id: "ar.husary", name: "Mahmoud Khalil Al-Husary" },
+  { id: "ar.minshawi", name: "Mohamed Siddiq Al-Minshawi" },
+];
+
+function ReciterComparison({ surahNumber, ayahNumber, isRtl }: { surahNumber: number; ayahNumber: number; isRtl: boolean }) {
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const audioRefs = useRef<Record<string, HTMLAudioElement | null>>({});
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["reciter-comparison", surahNumber, ayahNumber],
+    queryFn: async () => {
+      const results = await Promise.all(
+        reciterOptions.map(async (r) => {
+          const res = await fetch(`https://api.alquran.cloud/v1/ayah/${surahNumber}:${ayahNumber}/${r.id}`);
+          const json = await res.json();
+          return { id: r.id, audio: json.data?.audio as string | undefined };
+        })
+      );
+      return results;
+    },
+  });
+
+  const handlePlay = (id: string, url?: string) => {
+    if (!url) return;
+    Object.entries(audioRefs.current).forEach(([key, el]) => {
+      if (key !== id && el) {
+        el.pause();
+        el.currentTime = 0;
+      }
+    });
+    const el = audioRefs.current[id];
+    if (!el) return;
+    if (playingId === id) {
+      el.pause();
+      setPlayingId(null);
+    } else {
+      el.src = url;
+      el.play();
+      setPlayingId(id);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-3 py-4">
+        {reciterOptions.map((r) => (
+          <Skeleton key={r.id} className="h-14 w-full rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3 py-2">
+      {reciterOptions.map((r) => {
+        const entry = data?.find((d) => d.id === r.id);
+        const isPlaying = playingId === r.id;
+        return (
+          <div key={r.id} className="flex items-center justify-between gap-4 p-3 rounded-xl border border-border/50 bg-card/50">
+            <span className="text-sm font-medium">{r.name}</span>
+            <div className="flex items-center gap-2">
+              <audio
+                ref={(el) => { audioRefs.current[r.id] = el; }}
+                onEnded={() => setPlayingId(null)}
+              />
+              <Button
+                variant={isPlaying ? "default" : "outline"}
+                size="icon"
+                className="rounded-full h-9 w-9"
+                disabled={!entry?.audio}
+                onClick={() => handlePlay(r.id, entry?.audio)}
+              >
+                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              </Button>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

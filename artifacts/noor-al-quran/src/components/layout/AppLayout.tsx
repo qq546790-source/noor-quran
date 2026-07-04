@@ -1,7 +1,9 @@
 import { useSettings } from "@/hooks/use-settings";
 import { usePrayerNotifications } from "@/hooks/use-prayer-notifications";
 import { Link, useLocation } from "wouter";
-import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar, BrainCircuit, BarChart3 } from "lucide-react";
+import { useUser, UserButton } from "@clerk/react";
+import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar, BrainCircuit, BarChart3, Users, CalendarCheck, LogIn } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ReactNode } from "react";
 
 const navItems = [
@@ -10,11 +12,13 @@ const navItems = [
   { href: "/search", labelEn: "Search", labelAr: "بحث", icon: Search },
   { href: "/prayer-times", labelEn: "Prayer", labelAr: "الصلاة", icon: Clock },
   { href: "/qibla", labelEn: "Qibla", labelAr: "القبلة", icon: Compass },
+  { href: "/khatma", labelEn: "Khatma", labelAr: "الختمة", icon: CalendarCheck },
   { href: "/memorization", labelEn: "Memorization", labelAr: "الحفظ", icon: BrainCircuit },
   { href: "/stats", labelEn: "Stats", labelAr: "الإحصائيات", icon: BarChart3 },
   { href: "/tasbih", labelEn: "Tasbih", labelAr: "تسبيح", icon: LayoutDashboard },
   { href: "/asma-ul-husna", labelEn: "99 Names", labelAr: "أسماء الله", icon: MoonStar },
   { href: "/bookmarks", labelEn: "Bookmarks", labelAr: "المحفوظات", icon: Heart },
+  { href: "/community", labelEn: "Community", labelAr: "المجتمع", icon: Users },
   { href: "/settings", labelEn: "Settings", labelAr: "الإعدادات", icon: Settings },
 ];
 
@@ -22,6 +26,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
   usePrayerNotifications();
   const [location] = useLocation();
+  const { isSignedIn, isLoaded } = useUser();
 
   const isRtl = settings.language === "ar";
 
@@ -56,6 +61,23 @@ export function AppLayout({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
+        <div className="p-4 border-t border-border/50">
+          {!isLoaded ? null : isSignedIn ? (
+            <div className="flex items-center gap-3">
+              <UserButton />
+              <span className={`text-sm text-muted-foreground ${isRtl ? "font-arabic-ui" : ""}`}>
+                {isRtl ? "حسابي" : "My account"}
+              </span>
+            </div>
+          ) : (
+            <Button variant="outline" className="w-full gap-2" asChild>
+              <Link href="/sign-in">
+                <LogIn className="w-4 h-4" />
+                {isRtl ? "تسجيل الدخول" : "Sign In"}
+              </Link>
+            </Button>
+          )}
+        </div>
       </aside>
 
       {/* Main Content */}

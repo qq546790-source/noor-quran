@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Monitor, Moon, Sun, Type, Globe, Volume2, BookOpen, Bell } from "lucide-react";
+import { Monitor, Moon, Sun, Type, Globe, Volume2, BookOpen, Bell, MoonStar } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Settings() {
@@ -74,20 +74,46 @@ export default function Settings() {
           </div>
           
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="space-y-1">
-                <Label className="text-base">{isRtl ? "الوضع الليلي" : "Dark Mode"}</Label>
+                <Label className="text-base">{isRtl ? "المظهر" : "Theme"}</Label>
                 <p className="text-sm text-muted-foreground">
-                  {isRtl ? "تبديل المظهر بين الفاتح والداكن" : "Switch between light and dark themes"}
+                  {isRtl
+                    ? "اختر بين الفاتح والداكن والوضع الليلي المريح للعين (ضوء أزرق أقل)"
+                    : "Choose light, dark, or a low blue-light night reading mode"}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
-                <Sun className="w-4 h-4 text-muted-foreground" />
-                <Switch 
-                  checked={settings.theme === "dark"} 
-                  onCheckedChange={(c) => updateSettings({ theme: c ? "dark" : "light" })} 
-                />
-                <Moon className="w-4 h-4 text-muted-foreground" />
+              <div className="flex items-center gap-1 rounded-full border border-border/60 bg-secondary/40 p-1">
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ theme: "light" })}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors ${
+                    settings.theme === "light" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Sun className="w-4 h-4" />
+                  {isRtl ? "فاتح" : "Light"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ theme: "dark" })}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors ${
+                    settings.theme === "dark" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Moon className="w-4 h-4" />
+                  {isRtl ? "داكن" : "Dark"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ theme: "night" })}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors ${
+                    settings.theme === "night" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <MoonStar className="w-4 h-4" />
+                  {isRtl ? "ليلي" : "Night"}
+                </button>
               </div>
             </div>
 

@@ -63,6 +63,27 @@ export interface DailyVerseState {
   ayahNumber: number;
 }
 
+export interface KhatmaPlan {
+  id: string;
+  createdAt: string;
+  totalDays: number;
+  startDate: string; // YYYY-MM-DD
+  dailyTargetPages: number;
+  completedDays: string[]; // YYYY-MM-DD entries marked done
+  lastCompletedSurah: number;
+  lastCompletedAyah: number;
+}
+
+export interface CustomAdhkarItem {
+  id: string;
+  arabicText: string;
+  translationText?: string;
+  targetCount: number;
+  category: "morning" | "evening" | "custom";
+  reminderTime: string | null; // "HH:MM" or null
+  createdAt: string;
+}
+
 function readItem<T>(key: string): T | null {
   try {
     const raw = window.localStorage.getItem(key);
@@ -98,6 +119,8 @@ const KEYS = {
   memorization: "noor_memorization",
   dailyActivity: "noor_daily_activity",
   dailyVerse: "noor_daily_verse",
+  khatma: "noor_khatma_plan",
+  customAdhkar: "noor_custom_adhkar",
 } as const;
 
 const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
@@ -305,6 +328,84 @@ export const tasbihStore = {
     ];
     writeList(KEYS.tasbih, next);
     return next;
+  },
+};
+
+const TOTAL_QURAN_PAGES = 604;
+
+export const khatmaStore = {
+  get(): KhatmaPlan | null {
+    return readItem<KhatmaPlan>(KEYS.khatma);
+  },
+  create(totalDays: number): KhatmaPlan {
+    const plan: KhatmaPlan = {
+      id: `khatma-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+      totalDays,
+      startDate: new Date().toISOString().slice(0, 10),
+      dailyTargetPages: Math.ceil(TOTAL_QURAN_PAGES / totalDays),
+      completedDays: [],
+      lastCompletedSurah: 0,
+      lastCompletedAyah: 0,
+    };
+    writeItem(KEYS.khatma, plan);
+    return plan;
+  },
+  markTodayDone(surahNumber: number, ayahNumber: number): KhatmaPlan | null {
+    const plan = this.get();
+    if (!plan) return null;
+    const today = new Date().toISOString().slice(0, 10);
+    const completedDays = plan.completedDays.includes(today)
+      ? plan.completedDays
+      : [...plan.completedDays, today];
+    const next: KhatmaPlan = {
+      ...plan,
+      completedDays,
+      lastCompletedSurah: surahNumber,
+      lastCompletedAyah: ayahNumber,
+    };
+    writeItem(KEYS.khatma, next);
+    return next;
+  },
+  reset(): void {
+    window.localStorage.removeItem(KEYS.khatma);
+  },
+  getProgressPercent(plan: KhatmaPlan): number {
+    return Math.min(100, Math.round((plan.completedDays.length / plan.totalDays) * 100));
+  },
+  getDaysElapsed(plan: KhatmaPlan): number {
+    const start = new Date(plan.startDate);
+    const now = new Date();
+    return Math.max(1, Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
+  },
+};
+
+export const customAdhkarStore = {
+  getAll(): CustomAdhkarItem[] {
+    return readList<CustomAdhkarItem>(KEYS.customAdhkar);
+  },
+  add(item: Omit<CustomAdhkarItem, "id" | "createdAt">): CustomAdhkarItem[] {
+    const next = [
+      ...this.getAll(),
+      { ...item, id: `adhkar-${Date.now()}`, createdAt: new Date().toISOString() },
+    ];
+    writeList(KEYS.customAdhkar, next);
+    return next;
+  },
+  update(id: string, updates: Partial<Omit<CustomAdhkarItem, "id" | "createdAt">>): CustomAdhkarItem[] {
+    const next = this.getAll().map((a) => (a.id === id ? { ...a, ...updates } : a));
+    writeList(KEYS.customAdhkar, next);
+    return next;
+  },
+  remove(id: string): CustomAdhkarItem[] {
+    const next = this.getAll().filter((a) => a.id !== id);
+    writeList(KEYS.customAdhkar, next);
+    return next;
+  },
+  getDueReminders(): CustomAdhkarItem[] {
+    const now = new Date();
+    const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    return this.getAll().filter((a) => a.reminderTime === currentTime);
   },
 };
 
