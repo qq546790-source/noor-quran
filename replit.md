@@ -17,6 +17,7 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - Data: public free APIs — AlQuran Cloud (`api.alquran.cloud/v1`), AlAdhan (`api.aladhan.com/v1`), quran-tafseer.com
 - Personalization/state: browser `localStorage` (bookmarks, notes, reading history, tasbih counts, Ramadan tracker, settings) — no accounts/cloud sync yet
 - Fonts: Amiri, Noto Naskh Arabic (Quran text), Cairo (UI)
+- PWA: `vite-plugin-pwa` (Workbox `generateSW`) — installable app with offline support; service worker precaches the app shell and runtime-caches the three external APIs plus Google Fonts
 - Other packages: `api-server` (Express 5 + Drizzle/Postgres) and `mockup-sandbox` exist in the workspace but are not used by Noor Al-Quran
 
 ## Where things live
@@ -41,6 +42,7 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - Adhkar (morning/evening), duas, tasbih counter, 99 Names of Allah, hadith collection, articles
 - Ramadan tracker, zakat calculator, inheritance calculator
 - Dark/light mode, Arabic/English UI language toggle
+- Installable PWA with offline support (app shell + previously-viewed Quran/tafsir content available without a connection); update prompt appears when a new version is deployed
 
 ## User preferences
 
