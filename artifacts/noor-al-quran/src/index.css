@@ -74,50 +74,50 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* LIGHT MODE - Soft Sage Garden */
+/* LIGHT MODE - Emerald Estate (professional, elegant, modern) */
 :root {
-  --background: 40 30% 98%; /* Warm off-white / ivory */
-  --foreground: 222 30% 16%;
+  --background: 40 22% 97.5%; /* Refined warm ivory */
+  --foreground: 222 38% 12%; /* Deep charcoal-navy */
   
-  --border: 40 20% 87%;
-  --input: 40 20% 91%;
-  --ring: 158 40% 52%; /* Soft sage emerald */
+  --border: 40 16% 86%;
+  --input: 40 16% 90%;
+  --ring: 160 48% 34%; /* Deep emerald */
 
   --card: 0 0% 100%;
-  --card-foreground: 222 30% 16%;
-  --card-border: 40 20% 87%;
+  --card-foreground: 222 38% 12%;
+  --card-border: 40 16% 86%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 222 30% 16%;
-  --popover-border: 40 20% 87%;
+  --popover-foreground: 222 38% 12%;
+  --popover-border: 40 16% 86%;
 
-  --primary: 158 40% 44%; /* Soft Sage Emerald */
+  --primary: 160 48% 30%; /* Deep, rich emerald */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 40 30% 95%;
-  --secondary-foreground: 222 30% 16%;
+  --secondary: 40 22% 94%;
+  --secondary-foreground: 222 38% 12%;
 
-  --muted: 40 30% 95%;
-  --muted-foreground: 215 14% 48%;
+  --muted: 40 22% 94%;
+  --muted-foreground: 217 16% 42%;
 
-  --accent: 40 45% 62%; /* Soft Muted Gold */
-  --accent-foreground: 222 30% 16%;
+  --accent: 38 52% 54%; /* Refined antique gold */
+  --accent-foreground: 222 38% 12%;
 
-  --destructive: 0 70% 62%;
+  --destructive: 0 68% 54%;
   --destructive-foreground: 210 40% 98%;
 
-  --sidebar: 40 30% 98%;
-  --sidebar-foreground: 222 30% 16%;
-  --sidebar-border: 40 20% 87%;
-  --sidebar-primary: 158 40% 44%;
+  --sidebar: 40 22% 97.5%;
+  --sidebar-foreground: 222 38% 12%;
+  --sidebar-border: 40 16% 86%;
+  --sidebar-primary: 160 48% 30%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 40 30% 95%;
-  --sidebar-accent-foreground: 222 30% 16%;
-  --sidebar-ring: 158 40% 52%;
+  --sidebar-accent: 40 22% 94%;
+  --sidebar-accent-foreground: 222 38% 12%;
+  --sidebar-ring: 160 48% 34%;
 
-  --emerald: 158 40% 44%;
-  --gold: 40 45% 62%;
-  --navy: 222 30% 16%;
+  --emerald: 160 48% 30%;
+  --gold: 38 52% 54%;
+  --navy: 222 38% 12%;
 
   --app-font-sans: 'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
@@ -125,46 +125,46 @@
   --radius: 0.75rem;
 }
 
-/* DARK MODE - Muted Night Garden */
+/* DARK MODE - Emerald Estate, deep charcoal-navy variant */
 .dark {
-  --background: 222 30% 11%; /* Muted soft navy */
-  --foreground: 40 25% 95%;
+  --background: 222 34% 8%; /* Deep charcoal-navy */
+  --foreground: 40 22% 94%;
   
-  --border: 222 25% 20%;
-  --input: 222 25% 20%;
-  --ring: 158 38% 50%;
+  --border: 222 24% 18%;
+  --input: 222 24% 18%;
+  --ring: 160 45% 46%;
 
-  --card: 222 28% 13%;
-  --card-foreground: 40 25% 95%;
-  --card-border: 222 25% 20%;
+  --card: 222 30% 10.5%;
+  --card-foreground: 40 22% 94%;
+  --card-border: 222 24% 18%;
 
-  --popover: 222 28% 13%;
-  --popover-foreground: 40 25% 95%;
-  --popover-border: 222 25% 20%;
+  --popover: 222 30% 10.5%;
+  --popover-foreground: 40 22% 94%;
+  --popover-border: 222 24% 18%;
 
-  --primary: 158 38% 50%; /* Soft Sage Emerald */
-  --primary-foreground: 0 0% 100%;
+  --primary: 160 45% 46%; /* Rich emerald, brightened for dark contrast */
+  --primary-foreground: 222 38% 8%;
 
-  --secondary: 222 25% 20%;
-  --secondary-foreground: 40 25% 95%;
+  --secondary: 222 24% 17%;
+  --secondary-foreground: 40 22% 94%;
 
-  --muted: 222 25% 20%;
-  --muted-foreground: 215 15% 68%;
+  --muted: 222 24% 17%;
+  --muted-foreground: 215 14% 66%;
 
-  --accent: 40 45% 62%; /* Soft Muted Gold */
-  --accent-foreground: 222 30% 14%;
+  --accent: 38 58% 58%; /* Refined antique gold */
+  --accent-foreground: 222 34% 10%;
 
-  --destructive: 0 55% 42%;
+  --destructive: 0 58% 46%;
   --destructive-foreground: 210 40% 98%;
 
-  --sidebar: 222 30% 11%;
-  --sidebar-foreground: 40 25% 95%;
-  --sidebar-border: 222 25% 20%;
-  --sidebar-primary: 158 38% 50%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 222 25% 20%;
-  --sidebar-accent-foreground: 40 25% 95%;
-  --sidebar-ring: 158 38% 50%;
+  --sidebar: 222 34% 8%;
+  --sidebar-foreground: 40 22% 94%;
+  --sidebar-border: 222 24% 18%;
+  --sidebar-primary: 160 45% 46%;
+  --sidebar-primary-foreground: 222 38% 8%;
+  --sidebar-accent: 222 24% 17%;
+  --sidebar-accent-foreground: 40 22% 94%;
+  --sidebar-ring: 160 45% 46%;
 }
 
 /* NIGHT READING MODE - low blue light, warm amber tones for comfortable low-light reading */

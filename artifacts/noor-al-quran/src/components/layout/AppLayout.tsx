@@ -3,7 +3,7 @@ import { usePrayerNotifications } from "@/hooks/use-prayer-notifications";
 import { useDailyHadithNotification } from "@/hooks/use-daily-hadith-notification";
 import { Link, useLocation } from "wouter";
 import { useUser, UserButton } from "@clerk/react";
-import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar, BrainCircuit, BarChart3, Users, CalendarCheck, LogIn, ScrollText, Sparkles } from "lucide-react";
+import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, CircleDot, MoonStar, BrainCircuit, BarChart3, Users, CalendarCheck, LogIn, ScrollText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReactNode } from "react";
 
@@ -17,7 +17,7 @@ const navItems = [
   { href: "/hadith", labelEn: "Hadith", labelAr: "الحديث", icon: ScrollText },
   { href: "/memorization", labelEn: "Memorization", labelAr: "الحفظ", icon: BrainCircuit },
   { href: "/stats", labelEn: "Stats", labelAr: "الإحصائيات", icon: BarChart3 },
-  { href: "/tasbih", labelEn: "Tasbih", labelAr: "تسبيح", icon: LayoutDashboard },
+  { href: "/tasbih", labelEn: "Tasbih", labelAr: "تسبيح", icon: CircleDot },
   { href: "/asma-ul-husna", labelEn: "99 Names", labelAr: "أسماء الله", icon: MoonStar },
   { href: "/bookmarks", labelEn: "Bookmarks", labelAr: "المحفوظات", icon: Heart },
   { href: "/community", labelEn: "Community", labelAr: "المجتمع", icon: Users },
@@ -38,11 +38,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {/* Sidebar for Desktop */}
       <aside className="hidden md:flex w-64 flex-col border-x bg-card/80 backdrop-blur-md">
         <div className="p-6 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/25">
+          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/25 ring-1 ring-white/10">
             <Sparkles className="w-5 h-5" strokeWidth={2} />
           </div>
-          <h1 className="text-xl font-bold font-arabic-ui text-foreground">
-            {isRtl ? "نور القرآن" : "Noor Al-Quran"}
+          <h1 className="text-lg font-bold font-arabic-ui text-foreground leading-tight">
+            <span className="block">نور القرآن</span>
+            <span className="block text-[11px] font-medium tracking-wide text-muted-foreground font-sans">
+              Noor Al-Quran
+            </span>
           </h1>
         </div>
         <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto pb-4">
@@ -88,11 +91,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between p-4 border-b bg-card/80 backdrop-blur-md sticky top-0 z-10">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-primary-foreground shadow-sm shadow-primary/25">
+            <div className="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center text-primary-foreground shadow-sm shadow-primary/25 ring-1 ring-white/10">
               <Sparkles className="w-4 h-4" strokeWidth={2} />
             </div>
-            <h1 className="text-lg font-bold font-arabic-ui text-foreground">
-              {isRtl ? "نور القرآن" : "Noor Al-Quran"}
+            <h1 className="text-sm font-bold font-arabic-ui text-foreground leading-tight">
+              <span className="block">نور القرآن</span>
+              <span className="block text-[9px] font-medium tracking-wide text-muted-foreground font-sans">
+                Noor Al-Quran
+              </span>
             </h1>
           </div>
         </header>
