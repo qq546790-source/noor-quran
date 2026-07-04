@@ -20,7 +20,10 @@ export interface Settings {
   reciter: string;
   tafsir: number;
   prayerNotifications: PrayerNotificationSettings;
+  dailyHadithNotifications: boolean;
 }
+
+const STORAGE_KEY = "noor_settings";
 
 const defaultSettings: Settings = {
   language: "ar",
@@ -34,45 +37,64 @@ const defaultSettings: Settings = {
     enabled: false,
     prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
   },
+  dailyHadithNotifications: false,
 };
 
-export function useSettings() {
-  const [settings, setSettings] = useState<Settings>(() => {
-    try {
-      const item = window.localStorage.getItem("noor_settings");
-      if (!item) return defaultSettings;
-      const parsed = JSON.parse(item);
-      return {
-        ...defaultSettings,
-        ...parsed,
-        prayerNotifications: {
-          ...defaultSettings.prayerNotifications,
-          ...(parsed.prayerNotifications ?? {}),
-          prayers: {
-            ...defaultSettings.prayerNotifications.prayers,
-            ...(parsed.prayerNotifications?.prayers ?? {}),
-          },
+function loadSettings(): Settings {
+  try {
+    const item = window.localStorage.getItem(STORAGE_KEY);
+    if (!item) return defaultSettings;
+    const parsed = JSON.parse(item);
+    return {
+      ...defaultSettings,
+      ...parsed,
+      prayerNotifications: {
+        ...defaultSettings.prayerNotifications,
+        ...(parsed.prayerNotifications ?? {}),
+        prayers: {
+          ...defaultSettings.prayerNotifications.prayers,
+          ...(parsed.prayerNotifications?.prayers ?? {}),
         },
-      };
-    } catch (error) {
-      return defaultSettings;
-    }
-  });
+      },
+    };
+  } catch {
+    return defaultSettings;
+  }
+}
+
+function applyDomEffects(settings: Settings) {
+  document.documentElement.classList.toggle("dark", settings.theme === "dark" || settings.theme === "night");
+  document.documentElement.classList.toggle("night", settings.theme === "night");
+  document.documentElement.dir = settings.language === "ar" ? "rtl" : "ltr";
+  document.documentElement.lang = settings.language;
+}
+
+// Module-level shared state so every component calling useSettings() reads
+// and reacts to the same value, instead of each mounting its own isolated
+// useState copy that goes stale as soon as another component updates it.
+let sharedSettings: Settings = typeof window !== "undefined" ? loadSettings() : defaultSettings;
+const listeners = new Set<(settings: Settings) => void>();
+
+function setSharedSettings(updates: Partial<Settings>) {
+  sharedSettings = { ...sharedSettings, ...updates };
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sharedSettings));
+  applyDomEffects(sharedSettings);
+  listeners.forEach((listener) => listener(sharedSettings));
+}
+
+export function useSettings() {
+  const [settings, setSettings] = useState<Settings>(sharedSettings);
 
   useEffect(() => {
-    window.localStorage.setItem("noor_settings", JSON.stringify(settings));
-    
-    // Apply theme
-    document.documentElement.classList.toggle("dark", settings.theme === "dark" || settings.theme === "night");
-    document.documentElement.classList.toggle("night", settings.theme === "night");
-
-    // Apply dir
-    document.documentElement.dir = settings.language === "ar" ? "rtl" : "ltr";
-    document.documentElement.lang = settings.language;
-  }, [settings]);
+    applyDomEffects(sharedSettings);
+    listeners.add(setSettings);
+    return () => {
+      listeners.delete(setSettings);
+    };
+  }, []);
 
   const updateSettings = (updates: Partial<Settings>) => {
-    setSettings((prev) => ({ ...prev, ...updates }));
+    setSharedSettings(updates);
   };
 
   return { settings, updateSettings };

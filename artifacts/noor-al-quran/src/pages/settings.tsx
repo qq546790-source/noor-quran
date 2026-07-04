@@ -43,6 +43,21 @@ export default function Settings() {
     });
   };
 
+  const handleDailyHadithToggle = async (enabled: boolean) => {
+    if (enabled) {
+      if (!("Notification" in window)) {
+        toast.error(isRtl ? "متصفحك لا يدعم التنبيهات" : "Your browser does not support notifications");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        toast.error(isRtl ? "يجب السماح بالتنبيهات لتفعيل هذه الميزة" : "You must grant notification permission to enable this feature");
+        return;
+      }
+    }
+    updateSettings({ dailyHadithNotifications: enabled });
+  };
+
   const prayerKeys = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
   const prayerLabels: Record<string, { ar: string; en: string }> = {
     fajr: { ar: "الفجر", en: "Fajr" },
@@ -174,6 +189,19 @@ export default function Settings() {
                 ))}
               </div>
             )}
+
+            <div className="flex items-center justify-between pt-4 border-t border-border/50">
+              <div className="space-y-1">
+                <Label className="text-base">{isRtl ? "حديث اليوم" : "Daily Hadith"}</Label>
+                <p className="text-sm text-muted-foreground">
+                  {isRtl ? "تلقي حديث نبوي صحيح يوميًا" : "Receive one authentic hadith every day"}
+                </p>
+              </div>
+              <Switch
+                checked={settings.dailyHadithNotifications}
+                onCheckedChange={handleDailyHadithToggle}
+              />
+            </div>
           </div>
         </Card>
 

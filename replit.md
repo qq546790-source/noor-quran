@@ -14,10 +14,10 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - Noor Al-Quran: React + Vite, mostly client-only (no backend/DB) except the community/friends feature
-- Data: public free APIs — AlQuran Cloud (`api.alquran.cloud/v1`), AlAdhan (`api.aladhan.com/v1`), quran-tafseer.com
+- Data: public free APIs — AlQuran Cloud (`api.alquran.cloud/v1`), AlAdhan (`api.aladhan.com/v1`), quran-tafseer.com, fawazahmed0/hadith-api (jsDelivr CDN, MIT license) for the real Hadith collection
 - Personalization/state: browser `localStorage` (bookmarks, notes, reading history, tasbih counts, Ramadan tracker, memorization/Hifz tracker, reading stats, daily verse tracking, custom adhkar + reminders, settings) — no cloud sync for these
 - Auth: Clerk (`@clerk/react` + backend session verification in `api-server`), used only for the community/friends feature
-- Fonts: Amiri, Noto Naskh Arabic (Quran text), Almarai (UI)
+- Fonts: Amiri, Noto Naskh Arabic (Quran text), Cairo/Tajawal/IBM Plex Sans Arabic (UI, via Google Fonts)
 - PWA: `vite-plugin-pwa` (Workbox `generateSW`) — installable app with offline support; service worker precaches the app shell and runtime-caches the three external APIs plus Google Fonts
 - `api-server` (Express 5 + Drizzle/Postgres) now backs the community/friends feature (accounts, friend requests/graph, shared Khatma plans); `mockup-sandbox` remains unused by Noor Al-Quran
 
@@ -30,6 +30,9 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - `artifacts/noor-al-quran/src/App.tsx` — route table (wouter)
 - `artifacts/noor-al-quran/src/pages/community.tsx` — friends/community feature (Clerk sign-in gate, friend requests, activity feed) backed by `api-server`
 - `artifacts/api-server/src/routes/friends.ts`, `lib/db/src/schema` — friends/community backend routes and schema (Postgres via Drizzle)
+- `artifacts/noor-al-quran/src/lib/hadith-api.ts` — real Hadith data client (11 collections mapped to fawazahmed0/hadith-api Arabic editions, fetch/cache, search/section helpers, source attribution)
+- `artifacts/noor-al-quran/src/pages/hadith.tsx` — Hadith UI: collection grid, section/chapter browsing, search, favorites, copy/share
+- `hadithFavoritesStore` / `dailyHadithStore` in `storage.ts` — Hadith favorites and once-per-day notification state
 
 ## Architecture decisions
 
@@ -43,6 +46,8 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - Multi-reciter comparison (quran-reader.tsx) and spoken/TTS tafsir both build on existing client-side capabilities: reciter audio comes from AlQuran Cloud editions fetched per-ayah; TTS tafsir uses `window.speechSynthesis` with `ar-SA` on top of the existing tafsir fetch.
 - Bookmarks/notes export to PDF (bookmarks.tsx) uses `jspdf` client-side — no server round-trip.
 - Custom Khatma plans (khatma.tsx) compute a daily/weekly ayah schedule client-side from a chosen duration and store progress in localStorage; not currently shared through the community backend.
+- Hadith section uses real, unedited Arabic text from fawazahmed0/hadith-api (MIT-licensed, jsDelivr-hosted static JSON) — no self-generated or paraphrased hadith text. Covers Bukhari, Muslim, Abu Dawood, Tirmidhi, Nasai, Ibn Majah, Malik, Riyad as-Salihin, Al-Adab Al-Mufrad, Hisn al-Muslim, and 40 Nawawi, with source/collection/hadith-number (and grade metadata where the edition provides it) shown per hadith; editions are fetched once and cached in memory, and also runtime-cached by the PWA service worker for offline reading.
+- `useSettings()` uses shared module-level state (not per-component `useState`) so that a change in one component (e.g. Settings page) is immediately reflected everywhere else (e.g. nav labels, theme) without requiring a page reload.
 
 ## Product
 
@@ -53,7 +58,8 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - Reading stats dashboard (streaks, ayahs read, time spent, recent activity)
 - Daily verse, prayer times (with optional browser notifications), qibla compass, Hijri/Gregorian calendar
 - Daily random verse reminder modal shown once per day on app open
-- Adhkar (morning/evening) plus fully customizable adhkar with per-item reminder times, duas, tasbih counter, 99 Names of Allah, hadith collection, articles
+- Adhkar (morning/evening) plus fully customizable adhkar with per-item reminder times, duas, tasbih counter, 99 Names of Allah, articles
+- Complete Hadith collection (real, sourced text — Bukhari, Muslim, Abu Dawood, Tirmidhi, Nasai, Ibn Majah, Malik, Riyad as-Salihin, Al-Adab Al-Mufrad, Hisn al-Muslim, 40 Nawawi) with search, favorites, copy/share, section/chapter browsing, grade metadata, offline caching, and an optional once-daily hadith notification (Settings > Notifications)
 - Ramadan tracker, zakat calculator, inheritance calculator
 - Community/friends feature: Clerk-based sign-in, friend requests, and activity — the one feature backed by real accounts + Postgres rather than localStorage
 - Dark/light/night mode (night = warm, low-blue-light palette for reading in the dark), Arabic/English UI language toggle
@@ -62,7 +68,7 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 ## User preferences
 
 - No emojis anywhere in the UI.
-- Softer/lighter emerald palette (not the original saturated emerald/gold/navy); Amiri/Noto Naskh Arabic for Quran text, Almarai for UI (replaces earlier Cairo).
+- Softer/lighter emerald palette (not the original saturated emerald/gold/navy); Amiri/Noto Naskh Arabic for Quran text, Cairo/Tajawal/IBM Plex Sans Arabic for UI.
 
 ## Gotchas
 
@@ -70,6 +76,7 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - Cloud sync/accounts were explicitly deferred for everything except the community/friends feature; all other personalization is local to the browser only.
 - Browser notification permission for prayer alerts and custom adhkar reminders must be explicitly granted by the user in Settings/browser prompt; if blocked/denied, notifications silently won't fire (browser-level restriction, not an app bug).
 - Voice search requires browser SpeechRecognition support (Chrome-based browsers); unsupported browsers should hide/disable the mic button rather than throwing.
+- Hadith source data quality varies by edition: grade metadata (e.g. sahih/hasan) is present on some Arabic editions and sparse/absent on others — this reflects the upstream source, not a bug in the app.
 
 ## Pointers
 

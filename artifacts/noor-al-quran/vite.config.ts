@@ -118,6 +118,20 @@ export default defineConfig({
           },
           {
             urlPattern: ({ url }: { url: URL }) =>
+              url.origin === "https://cdn.jsdelivr.net" &&
+              url.pathname.includes("/hadith-api"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "hadith-api-cache",
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
+            urlPattern: ({ url }: { url: URL }) =>
               url.origin === "https://fonts.googleapis.com" ||
               url.origin === "https://fonts.gstatic.com",
             handler: "CacheFirst",

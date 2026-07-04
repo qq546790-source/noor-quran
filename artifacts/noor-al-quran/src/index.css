@@ -66,7 +66,7 @@
   --font-serif: var(--app-font-serif);
   --font-mono: var(--app-font-mono);
   --font-quran: 'Amiri', 'Noto Naskh Arabic', serif;
-  --font-arabic-ui: 'Almarai', 'Inter', sans-serif;
+  --font-arabic-ui: 'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', 'Inter', sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -119,7 +119,7 @@
   --gold: 40 45% 62%;
   --navy: 222 30% 16%;
 
-  --app-font-sans: 'Almarai', 'Inter', sans-serif;
+  --app-font-sans: 'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', 'Inter', sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: 0.75rem;
@@ -222,6 +222,25 @@
   [dir="ltr"] body {
     font-family: var(--app-font-sans);
   }
+}
+
+.gradient-primary {
+  background-image: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary) / 0.75) 100%);
+}
+
+.gradient-accent {
+  background-image: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(var(--primary)) 100%);
+}
+
+.card-premium {
+  @apply relative overflow-hidden rounded-2xl border border-border/60 bg-card/70 backdrop-blur-md shadow-md transition-all duration-300 ease-out hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5;
+}
+
+.text-gradient-primary {
+  background-image: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--accent)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .islamic-pattern {

@@ -1,2 +1,3 @@
 - [Parallel subagent builds for multi-page frontend apps](parallel-subagent-pages.md) — share a small contract file set first, then split remaining pages across parallel design subagents.
 - [vite-plugin-pwa build failure](vite-pwa-workbox-window.md) — `virtual:pwa-register/react` needs `workbox-window` as an explicit devDependency or production build fails.
+- [Per-component settings hooks go stale](shared-settings-state-hook.md) — a `useSettings()`-style hook must share state across mounts (module singleton/context), not local `useState`, or cross-page updates silently don't propagate.

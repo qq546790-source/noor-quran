@@ -74,6 +74,15 @@ export interface KhatmaPlan {
   lastCompletedAyah: number;
 }
 
+export interface HadithFavorite {
+  id: string; // `${collectionSlug}:${hadithnumber}`
+  collectionSlug: string;
+  collectionNameAr: string;
+  hadithnumber: number;
+  arabicText: string;
+  createdAt: string;
+}
+
 export interface CustomAdhkarItem {
   id: string;
   arabicText: string;
@@ -121,6 +130,8 @@ const KEYS = {
   dailyVerse: "noor_daily_verse",
   khatma: "noor_khatma_plan",
   customAdhkar: "noor_custom_adhkar",
+  hadithFavorites: "noor_hadith_favorites",
+  dailyHadith: "noor_daily_hadith",
 } as const;
 
 const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
@@ -406,6 +417,53 @@ export const customAdhkarStore = {
     const now = new Date();
     const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     return this.getAll().filter((a) => a.reminderTime === currentTime);
+  },
+};
+
+export const hadithFavoritesStore = {
+  getAll(): HadithFavorite[] {
+    return readList<HadithFavorite>(KEYS.hadithFavorites);
+  },
+  isFavorite(collectionSlug: string, hadithnumber: number): boolean {
+    return this.getAll().some(
+      (f) => f.collectionSlug === collectionSlug && f.hadithnumber === hadithnumber,
+    );
+  },
+  toggle(favorite: Omit<HadithFavorite, "id" | "createdAt">): HadithFavorite[] {
+    const id = `${favorite.collectionSlug}:${favorite.hadithnumber}`;
+    const all = this.getAll();
+    const exists = all.find((f) => f.id === id);
+    const next = exists
+      ? all.filter((f) => f.id !== id)
+      : [...all, { ...favorite, id, createdAt: new Date().toISOString() }];
+    writeList(KEYS.hadithFavorites, next);
+    return next;
+  },
+  remove(id: string): HadithFavorite[] {
+    const next = this.getAll().filter((f) => f.id !== id);
+    writeList(KEYS.hadithFavorites, next);
+    return next;
+  },
+};
+
+export interface DailyHadithState {
+  lastShownDate: string | null; // YYYY-MM-DD
+  collectionSlug: string;
+  hadithnumber: number;
+}
+
+export const dailyHadithStore = {
+  get(): DailyHadithState | null {
+    return readItem<DailyHadithState>(KEYS.dailyHadith);
+  },
+  shouldShowToday(): boolean {
+    const state = this.get();
+    const today = new Date().toISOString().slice(0, 10);
+    return !state || state.lastShownDate !== today;
+  },
+  markShown(collectionSlug: string, hadithnumber: number): void {
+    const today = new Date().toISOString().slice(0, 10);
+    writeItem(KEYS.dailyHadith, { lastShownDate: today, collectionSlug, hadithnumber });
   },
 };
 

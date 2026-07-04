@@ -1,8 +1,9 @@
 import { useSettings } from "@/hooks/use-settings";
 import { usePrayerNotifications } from "@/hooks/use-prayer-notifications";
+import { useDailyHadithNotification } from "@/hooks/use-daily-hadith-notification";
 import { Link, useLocation } from "wouter";
 import { useUser, UserButton } from "@clerk/react";
-import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar, BrainCircuit, BarChart3, Users, CalendarCheck, LogIn } from "lucide-react";
+import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar, BrainCircuit, BarChart3, Users, CalendarCheck, LogIn, ScrollText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ReactNode } from "react";
 
@@ -13,6 +14,7 @@ const navItems = [
   { href: "/prayer-times", labelEn: "Prayer", labelAr: "الصلاة", icon: Clock },
   { href: "/qibla", labelEn: "Qibla", labelAr: "القبلة", icon: Compass },
   { href: "/khatma", labelEn: "Khatma", labelAr: "الختمة", icon: CalendarCheck },
+  { href: "/hadith", labelEn: "Hadith", labelAr: "الحديث", icon: ScrollText },
   { href: "/memorization", labelEn: "Memorization", labelAr: "الحفظ", icon: BrainCircuit },
   { href: "/stats", labelEn: "Stats", labelAr: "الإحصائيات", icon: BarChart3 },
   { href: "/tasbih", labelEn: "Tasbih", labelAr: "تسبيح", icon: LayoutDashboard },
@@ -25,6 +27,7 @@ const navItems = [
 export function AppLayout({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
   usePrayerNotifications();
+  useDailyHadithNotification();
   const [location] = useLocation();
   const { isSignedIn, isLoaded } = useUser();
 
@@ -35,25 +38,25 @@ export function AppLayout({ children }: { children: ReactNode }) {
       {/* Sidebar for Desktop */}
       <aside className="hidden md:flex w-64 flex-col border-x bg-card/80 backdrop-blur-md">
         <div className="p-6 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
-            <BookOpen className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/25">
+            <Sparkles className="w-5 h-5" strokeWidth={2} />
           </div>
           <h1 className="text-xl font-bold font-arabic-ui text-foreground">
             {isRtl ? "نور القرآن" : "Noor Al-Quran"}
           </h1>
         </div>
-        <nav className="flex-1 px-4 space-y-2 overflow-y-auto pb-4">
+        <nav className="flex-1 px-4 space-y-1.5 overflow-y-auto pb-4">
           {navItems.map((item) => {
             const isActive = location === item.href;
             return (
               <Link key={item.href} href={item.href}>
-                <div className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all cursor-pointer ${
-                  isActive 
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20" 
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ease-out cursor-pointer ${
+                  isActive
+                    ? "gradient-primary text-primary-foreground shadow-md shadow-primary/25 scale-[1.02]"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground hover:translate-x-0.5"
                 }`}>
-                  <item.icon className="w-5 h-5" />
-                  <span className={`font-medium ${isRtl ? "font-arabic-ui" : ""}`}>
+                  <item.icon className="w-[18px] h-[18px] shrink-0" strokeWidth={2} />
+                  <span className={`text-sm font-medium ${isRtl ? "font-arabic-ui" : ""}`}>
                     {isRtl ? item.labelAr : item.labelEn}
                   </span>
                 </div>
@@ -85,8 +88,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between p-4 border-b bg-card/80 backdrop-blur-md sticky top-0 z-10">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground">
-              <BookOpen className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-full gradient-primary flex items-center justify-center text-primary-foreground shadow-sm shadow-primary/25">
+              <Sparkles className="w-4 h-4" strokeWidth={2} />
             </div>
             <h1 className="text-lg font-bold font-arabic-ui text-foreground">
               {isRtl ? "نور القرآن" : "Noor Al-Quran"}
@@ -105,11 +108,11 @@ export function AppLayout({ children }: { children: ReactNode }) {
           const isActive = location === item.href;
           return (
             <Link key={item.href} href={item.href}>
-              <div className={`flex flex-col items-center gap-1 p-2 rounded-lg ${
-                isActive ? "text-primary" : "text-muted-foreground"
+              <div className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl transition-all duration-200 ease-out ${
+                isActive ? "text-primary-foreground gradient-primary shadow-md shadow-primary/25 -translate-y-0.5" : "text-muted-foreground"
               }`}>
-                <item.icon className={`w-6 h-6 ${isActive ? "fill-primary/20" : ""}`} />
-                <span className="text-[10px] font-medium">
+                <item.icon className="w-5 h-5" strokeWidth={2} />
+                <span className={`text-[10px] font-medium ${isRtl ? "font-arabic-ui" : ""}`}>
                   {isRtl ? item.labelAr : item.labelEn}
                 </span>
               </div>
