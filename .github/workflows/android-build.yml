@@ -14,6 +14,8 @@ jobs:
     defaults:
       run:
         working-directory: artifacts/noor-al-quran
+    env:
+      HAS_SIGNING_SECRETS: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
 
     steps:
       - name: Checkout repository
@@ -53,14 +55,14 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Decode release keystore
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_SECRETS == 'true' }}
         run: |
           mkdir -p "$RUNNER_TEMP/keystore"
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/keystore/salati-release.keystore"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/keystore/salati-release.keystore" >> "$GITHUB_ENV"
 
       - name: Build signed release AAB
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_SECRETS == 'true' }}
         env:
           RELEASE_KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -70,7 +72,7 @@ jobs:
         run: ./gradlew bundleRelease --no-daemon
 
       - name: Note - signed build skipped
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 == '' }}
+        if: ${{ env.HAS_SIGNING_SECRETS != 'true' }}
         run: echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set - skipping signed AAB build. See ANDROID.md for setup steps."
 
       - name: Upload debug APK
@@ -81,7 +83,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload signed release AAB
-        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        if: ${{ env.HAS_SIGNING_SECRETS == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: salati-release-aab
