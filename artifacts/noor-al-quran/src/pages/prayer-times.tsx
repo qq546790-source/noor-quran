@@ -6,35 +6,42 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MapPin, Clock, CalendarDays, Search, Map, Sun, Moon } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { prayerLocationStore } from "@/lib/storage";
 
 export default function PrayerTimes() {
   const { settings } = useSettings();
   const isRtl = settings.language === "ar";
 
-  const [location, setLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(null);
+  const cached = prayerLocationStore.get();
+
+  const [location, setLocation] = useState<{ lat: number; lng: number; accuracy?: number } | null>(
+    cached ? { lat: cached.lat, lng: cached.lng, accuracy: cached.accuracy } : null
+  );
   const [locError, setLocError] = useState<string | null>(null);
   const [locStatus, setLocStatus] = useState<string | null>(null);
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("");
-  const [placeName, setPlaceName] = useState<string | null>(null);
+  const [placeName, setPlaceName] = useState<string | null>(cached?.placeName ?? null);
   const [isLocating, setIsLocating] = useState(false);
 
-  const reverseGeocode = async (lat: number, lng: number) => {
+  const reverseGeocode = async (lat: number, lng: number, accuracy?: number) => {
     try {
       const res = await fetch(
         `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=${isRtl ? "ar" : "en"}`
       );
       const data = await res.json();
       const parts = [data.locality || data.city, data.principalSubdivision, data.countryName].filter(Boolean);
-      setPlaceName(parts.length ? parts.join(", ") : null);
+      const resolvedName = parts.length ? parts.join(", ") : null;
+      setPlaceName(resolvedName);
+      prayerLocationStore.set({ lat, lng, accuracy, placeName: resolvedName, source: "gps" });
     } catch (e) {
       setPlaceName(null);
+      prayerLocationStore.set({ lat, lng, accuracy, placeName: null, source: "gps" });
     }
   };
 
   const requestLocation = () => {
     setLocError(null);
-    setPlaceName(null);
     if ("geolocation" in navigator) {
       setIsLocating(true);
       setLocStatus(isRtl ? "جارٍ تحديد موقعك بدقة..." : "Pinpointing your exact location...");
@@ -44,7 +51,7 @@ export default function PrayerTimes() {
           setLocation({ lat: latitude, lng: longitude, accuracy });
           setIsLocating(false);
           setLocStatus(null);
-          reverseGeocode(latitude, longitude);
+          reverseGeocode(latitude, longitude, accuracy);
         },
         (err) => {
           setIsLocating(false);
@@ -57,11 +64,11 @@ export default function PrayerTimes() {
               : isRtl
               ? "تعذر تحديد الموقع بدقة. الرجاء إدخال المدينة يدويًا."
               : "Unable to pinpoint your location. Please enter your city manually.";
-          setLocError(msg);
+          if (!cached) setLocError(msg);
         },
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
-    } else {
+    } else if (!cached) {
       setLocError(isRtl ? "الموقع الجغرافي غير مدعوم في هذا المتصفح." : "Geolocation not supported in this browser.");
     }
   };
@@ -77,9 +84,12 @@ export default function PrayerTimes() {
       const res = await fetch(`https://api.aladhan.com/v1/cityInfo?city=${city}&country=${country}`);
       const data = await res.json();
       if (data.data) {
-        setLocation({ lat: parseFloat(data.data.latitude), lng: parseFloat(data.data.longitude) });
+        const lat = parseFloat(data.data.latitude);
+        const lng = parseFloat(data.data.longitude);
+        setLocation({ lat, lng });
         setPlaceName(`${city}, ${country}`);
         setLocError(null);
+        prayerLocationStore.set({ lat, lng, placeName: `${city}, ${country}`, source: "manual" });
       } else {
         setLocError(isRtl ? "لم يتم العثور على المدينة." : "City not found.");
       }

@@ -132,6 +132,7 @@ const KEYS = {
   customAdhkar: "noor_custom_adhkar",
   hadithFavorites: "noor_hadith_favorites",
   dailyHadith: "noor_daily_hadith",
+  prayerLocation: "noor_prayer_location",
 } as const;
 
 const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
@@ -464,6 +465,27 @@ export const dailyHadithStore = {
   markShown(collectionSlug: string, hadithnumber: number): void {
     const today = new Date().toISOString().slice(0, 10);
     writeItem(KEYS.dailyHadith, { lastShownDate: today, collectionSlug, hadithnumber });
+  },
+};
+
+export interface CachedPrayerLocation {
+  lat: number;
+  lng: number;
+  accuracy?: number;
+  placeName: string | null;
+  source: "gps" | "manual";
+  updatedAt: string;
+}
+
+export const prayerLocationStore = {
+  get(): CachedPrayerLocation | null {
+    return readItem<CachedPrayerLocation>(KEYS.prayerLocation);
+  },
+  set(location: Omit<CachedPrayerLocation, "updatedAt">): void {
+    writeItem(KEYS.prayerLocation, { ...location, updatedAt: new Date().toISOString() });
+  },
+  clear(): void {
+    window.localStorage.removeItem(KEYS.prayerLocation);
   },
 };
 
