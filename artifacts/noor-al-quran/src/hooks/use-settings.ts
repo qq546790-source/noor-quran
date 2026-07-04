@@ -1,12 +1,25 @@
 import { useState, useEffect } from "react";
 
+export interface PrayerNotificationSettings {
+  enabled: boolean;
+  prayers: {
+    fajr: boolean;
+    dhuhr: boolean;
+    asr: boolean;
+    maghrib: boolean;
+    isha: boolean;
+  };
+}
+
 export interface Settings {
   language: "ar" | "en";
   theme: "light" | "dark";
   quranFontSize: number;
   translation: string;
+  translations: string[];
   reciter: string;
   tafsir: number;
+  prayerNotifications: PrayerNotificationSettings;
 }
 
 const defaultSettings: Settings = {
@@ -14,15 +27,33 @@ const defaultSettings: Settings = {
   theme: "light",
   quranFontSize: 24,
   translation: "en.sahih",
+  translations: ["en.sahih"],
   reciter: "ar.alafasy",
   tafsir: 1,
+  prayerNotifications: {
+    enabled: false,
+    prayers: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
+  },
 };
 
 export function useSettings() {
   const [settings, setSettings] = useState<Settings>(() => {
     try {
       const item = window.localStorage.getItem("noor_settings");
-      return item ? JSON.parse(item) : defaultSettings;
+      if (!item) return defaultSettings;
+      const parsed = JSON.parse(item);
+      return {
+        ...defaultSettings,
+        ...parsed,
+        prayerNotifications: {
+          ...defaultSettings.prayerNotifications,
+          ...(parsed.prayerNotifications ?? {}),
+          prayers: {
+            ...defaultSettings.prayerNotifications.prayers,
+            ...(parsed.prayerNotifications?.prayers ?? {}),
+          },
+        },
+      };
     } catch (error) {
       return defaultSettings;
     }

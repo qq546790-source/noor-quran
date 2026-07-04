@@ -4,6 +4,7 @@ import { useSettings } from "@/hooks/use-settings";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BookOpen, MapPin, Compass, Clock, Sun, Moon } from "lucide-react";
+import { DailyVerseModal } from "@/components/daily-verse-modal";
 
 export default function Home() {
   const { settings } = useSettings();
@@ -77,6 +78,8 @@ export default function Home() {
           </Link>
         ))}
       </div>
+
+      <DailyVerseModal />
     </div>
   );
 }

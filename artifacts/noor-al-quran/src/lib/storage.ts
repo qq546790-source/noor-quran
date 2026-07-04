@@ -39,6 +39,43 @@ export interface RamadanProgress {
   completedJuz: number[];
 }
 
+export interface MemorizedAyah {
+  id: string; // `${surahNumber}:${ayahNumber}`
+  surahNumber: number;
+  surahName: string;
+  ayahNumber: number;
+  arabicText: string;
+  addedAt: string;
+  lastReviewedAt: string | null;
+  reviewCount: number;
+  nextReviewAt: string; // ISO date; spaced-repetition schedule
+}
+
+export interface DailyActivityEntry {
+  date: string; // YYYY-MM-DD
+  ayahsRead: number;
+  minutesSpent: number;
+}
+
+export interface DailyVerseState {
+  lastShownDate: string | null; // YYYY-MM-DD
+  surahNumber: number;
+  ayahNumber: number;
+}
+
+function readItem<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeItem<T>(key: string, value: T) {
+  window.localStorage.setItem(key, JSON.stringify(value));
+}
+
 function readList<T>(key: string): T[] {
   try {
     const raw = window.localStorage.getItem(key);
@@ -58,7 +95,120 @@ const KEYS = {
   history: "noor_history",
   tasbih: "noor_tasbih_counters",
   ramadan: "noor_ramadan_progress",
+  memorization: "noor_memorization",
+  dailyActivity: "noor_daily_activity",
+  dailyVerse: "noor_daily_verse",
 } as const;
+
+const REVIEW_INTERVALS_DAYS = [1, 3, 7, 14, 30, 60];
+
+export const memorizationStore = {
+  getAll(): MemorizedAyah[] {
+    return readList<MemorizedAyah>(KEYS.memorization);
+  },
+  isMemorized(surahNumber: number, ayahNumber: number): boolean {
+    return this.getAll().some(
+      (m) => m.surahNumber === surahNumber && m.ayahNumber === ayahNumber,
+    );
+  },
+  add(entry: Pick<MemorizedAyah, "surahNumber" | "surahName" | "ayahNumber" | "arabicText">): MemorizedAyah[] {
+    const id = `${entry.surahNumber}:${entry.ayahNumber}`;
+    const all = this.getAll();
+    if (all.some((m) => m.id === id)) return all;
+    const now = new Date();
+    const next: MemorizedAyah = {
+      ...entry,
+      id,
+      addedAt: now.toISOString(),
+      lastReviewedAt: null,
+      reviewCount: 0,
+      nextReviewAt: now.toISOString(),
+    };
+    const updated = [...all, next];
+    writeList(KEYS.memorization, updated);
+    return updated;
+  },
+  remove(id: string): MemorizedAyah[] {
+    const next = this.getAll().filter((m) => m.id !== id);
+    writeList(KEYS.memorization, next);
+    return next;
+  },
+  markReviewed(id: string): MemorizedAyah[] {
+    const now = new Date();
+    const next = this.getAll().map((m) => {
+      if (m.id !== id) return m;
+      const reviewCount = m.reviewCount + 1;
+      const intervalDays = REVIEW_INTERVALS_DAYS[Math.min(reviewCount - 1, REVIEW_INTERVALS_DAYS.length - 1)];
+      const nextReviewAt = new Date(now.getTime() + intervalDays * 24 * 60 * 60 * 1000).toISOString();
+      return { ...m, reviewCount, lastReviewedAt: now.toISOString(), nextReviewAt };
+    });
+    writeList(KEYS.memorization, next);
+    return next;
+  },
+  getDueForReview(): MemorizedAyah[] {
+    const now = new Date().toISOString();
+    return this.getAll().filter((m) => m.nextReviewAt <= now);
+  },
+};
+
+export const statsStore = {
+  getAll(): DailyActivityEntry[] {
+    return readList<DailyActivityEntry>(KEYS.dailyActivity);
+  },
+  recordActivity(ayahsRead: number, minutesSpent: number): DailyActivityEntry[] {
+    const today = new Date().toISOString().slice(0, 10);
+    const all = this.getAll();
+    const existing = all.find((e) => e.date === today);
+    const next = existing
+      ? all.map((e) =>
+          e.date === today
+            ? { ...e, ayahsRead: e.ayahsRead + ayahsRead, minutesSpent: e.minutesSpent + minutesSpent }
+            : e,
+        )
+      : [...all, { date: today, ayahsRead, minutesSpent }];
+    writeList(KEYS.dailyActivity, next);
+    return next;
+  },
+  getCurrentStreak(): number {
+    const all = this.getAll();
+    const dates = new Set(all.map((e) => e.date));
+    let streak = 0;
+    const cursor = new Date();
+    while (true) {
+      const key = cursor.toISOString().slice(0, 10);
+      if (dates.has(key)) {
+        streak += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      } else {
+        break;
+      }
+    }
+    return streak;
+  },
+  getTotals(): { totalAyahs: number; totalMinutes: number; totalDays: number } {
+    const all = this.getAll();
+    return {
+      totalAyahs: all.reduce((sum, e) => sum + e.ayahsRead, 0),
+      totalMinutes: all.reduce((sum, e) => sum + e.minutesSpent, 0),
+      totalDays: all.length,
+    };
+  },
+};
+
+export const dailyVerseStore = {
+  get(): DailyVerseState | null {
+    return readItem<DailyVerseState>(KEYS.dailyVerse);
+  },
+  shouldShowToday(): boolean {
+    const state = this.get();
+    const today = new Date().toISOString().slice(0, 10);
+    return !state || state.lastShownDate !== today;
+  },
+  markShown(surahNumber: number, ayahNumber: number): void {
+    const today = new Date().toISOString().slice(0, 10);
+    writeItem(KEYS.dailyVerse, { lastShownDate: today, surahNumber, ayahNumber });
+  },
+};
 
 export const bookmarksStore = {
   getAll(): Bookmark[] {

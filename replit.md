@@ -15,8 +15,8 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
 - Noor Al-Quran: React + Vite (client-only, no backend/DB)
 - Data: public free APIs — AlQuran Cloud (`api.alquran.cloud/v1`), AlAdhan (`api.aladhan.com/v1`), quran-tafseer.com
-- Personalization/state: browser `localStorage` (bookmarks, notes, reading history, tasbih counts, Ramadan tracker, settings) — no accounts/cloud sync yet
-- Fonts: Amiri, Noto Naskh Arabic (Quran text), Cairo (UI)
+- Personalization/state: browser `localStorage` (bookmarks, notes, reading history, tasbih counts, Ramadan tracker, memorization/Hifz tracker, reading stats, daily verse tracking, settings) — no accounts/cloud sync yet
+- Fonts: Amiri, Noto Naskh Arabic (Quran text), Almarai (UI)
 - PWA: `vite-plugin-pwa` (Workbox `generateSW`) — installable app with offline support; service worker precaches the app shell and runtime-caches the three external APIs plus Google Fonts
 - Other packages: `api-server` (Express 5 + Drizzle/Postgres) and `mockup-sandbox` exist in the workspace but are not used by Noor Al-Quran
 
@@ -32,13 +32,19 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 
 - Frontend-only by design: no backend, OpenAPI spec, or database is used for this app — all Quran/tafsir/prayer-time data comes from free public APIs called directly from the browser, and all personalization lives in localStorage.
 - Each of the 17 pages was built by an independent design subagent against a shared contract (`use-settings.ts`, `storage.ts`, `AppLayout.tsx`) to allow parallel development without merge conflicts.
-- No emojis anywhere in the UI; premium emerald/gold/navy/white palette with glassmorphism and Islamic geometric patterns, per product requirement.
+- No emojis anywhere in the UI; softer emerald/muted-gold/navy/white palette ("Soft Sage Garden" light / "Muted Night Garden" dark) with glassmorphism and Islamic geometric patterns, per product requirement.
+- Memorization (Hifz) tracker uses a simple spaced-repetition schedule (1/3/7/14/30/60-day review intervals) stored per-ayah in `memorizationStore`.
+- Reading stats (streaks/pages/time) are recorded client-side only; there's no automatic instrumentation forcing pages to log activity — pages call `statsStore.recordActivity` where relevant.
+- Prayer notifications use the browser Notification API (permission requested from Settings) plus a background hook that polls AlAdhan prayer times; no push service/server involved.
 
 ## Product
 
-- Complete Quran reader (Uthmani script) with adjustable font size, multiple reciters, translations, and tafsir (Ibn Kathir, Al-Saadi, Al-Tabari, Al-Qurtubi)
+- Complete Quran reader (Uthmani script) with adjustable font size, multiple reciters, translations (including side-by-side multi-translation comparison), tafsir (Ibn Kathir, Al-Saadi, Al-Tabari, Al-Qurtubi), and share-verse-as-image
 - Advanced Quran search, bookmarks, notes, and reading history
-- Daily verse, prayer times, qibla compass, Hijri/Gregorian calendar
+- Memorization (Hifz) tracker with spaced-repetition review scheduling and a quiz/test mode
+- Reading stats dashboard (streaks, ayahs read, time spent, recent activity)
+- Daily verse, prayer times (with optional browser notifications), qibla compass, Hijri/Gregorian calendar
+- Daily random verse reminder modal shown once per day on app open
 - Adhkar (morning/evening), duas, tasbih counter, 99 Names of Allah, hadith collection, articles
 - Ramadan tracker, zakat calculator, inheritance calculator
 - Dark/light mode, Arabic/English UI language toggle
@@ -47,12 +53,13 @@ A premium, full-RTL Arabic Islamic web app offering the complete Quran (Uthmani 
 ## User preferences
 
 - No emojis anywhere in the UI.
-- Premium emerald/gold/navy/white palette; Amiri/Noto Naskh Arabic for Quran text, Cairo for UI.
+- Softer/lighter emerald palette (not the original saturated emerald/gold/navy); Amiri/Noto Naskh Arabic for Quran text, Almarai for UI (replaces earlier Cairo).
 
 ## Gotchas
 
 - This app calls external APIs directly from the browser (no server-side proxy) — expect occasional `ERR_CONNECTION_REFUSED`/timeout noise in console from slow third-party endpoints; this is not an app bug.
 - Cloud sync/accounts were explicitly deferred; all personalization is local to the browser only.
+- Browser notification permission for prayer alerts must be explicitly granted by the user in Settings; if blocked/denied, notifications silently won't fire (browser-level restriction, not an app bug).
 
 ## Pointers
 

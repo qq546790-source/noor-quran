@@ -1,6 +1,7 @@
 import { useSettings } from "@/hooks/use-settings";
+import { usePrayerNotifications } from "@/hooks/use-prayer-notifications";
 import { Link, useLocation } from "wouter";
-import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar } from "lucide-react";
+import { Home, BookOpen, Compass, Clock, Settings, Search, Heart, LayoutDashboard, MoonStar, BrainCircuit, BarChart3 } from "lucide-react";
 import { ReactNode } from "react";
 
 const navItems = [
@@ -9,6 +10,8 @@ const navItems = [
   { href: "/search", labelEn: "Search", labelAr: "بحث", icon: Search },
   { href: "/prayer-times", labelEn: "Prayer", labelAr: "الصلاة", icon: Clock },
   { href: "/qibla", labelEn: "Qibla", labelAr: "القبلة", icon: Compass },
+  { href: "/memorization", labelEn: "Memorization", labelAr: "الحفظ", icon: BrainCircuit },
+  { href: "/stats", labelEn: "Stats", labelAr: "الإحصائيات", icon: BarChart3 },
   { href: "/tasbih", labelEn: "Tasbih", labelAr: "تسبيح", icon: LayoutDashboard },
   { href: "/asma-ul-husna", labelEn: "99 Names", labelAr: "أسماء الله", icon: MoonStar },
   { href: "/bookmarks", labelEn: "Bookmarks", labelAr: "المحفوظات", icon: Heart },
@@ -17,6 +20,7 @@ const navItems = [
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
+  usePrayerNotifications();
   const [location] = useLocation();
 
   const isRtl = settings.language === "ar";

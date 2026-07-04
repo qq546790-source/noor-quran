@@ -8,8 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerTrigger } from "@/components/ui/drawer";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Play, Pause, Download, ChevronLeft, ChevronRight, Bookmark, BookmarkCheck, BookOpen, MessageSquare, Plus, Minus } from "lucide-react";
-import { bookmarksStore, notesStore, historyStore } from "@/lib/storage";
+import { Play, Pause, Download, ChevronLeft, ChevronRight, Bookmark, BookmarkCheck, BookOpen, MessageSquare, Plus, Minus, Brain, Share2 } from "lucide-react";
+import { bookmarksStore, notesStore, historyStore, memorizationStore } from "@/lib/storage";
+import { toPng } from "html-to-image";
+import { toast } from "@/hooks/use-toast";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Label } from "@/components/ui/label";
 
 interface Ayah {
   number: number;
@@ -38,23 +43,29 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [bookmarks, setBookmarks] = useState(bookmarksStore.getAll());
   const [notes, setNotes] = useState(notesStore.getAll());
+  const [memorized, setMemorized] = useState(memorizationStore.getAll());
   
   // Settings values
   const fontSize = settings.quranFontSize || 24;
-  const translationEdition = settings.translation || "en.sahih";
+  const translations = settings.translations || ["en.sahih"];
   const audioEdition = settings.reciter || "ar.alafasy";
   const tafsirEdition = settings.tafsir || 1;
 
   const { data: surahData, isLoading } = useQuery({
-    queryKey: ["surah", surahNumber, translationEdition, audioEdition],
+    queryKey: ["surah", surahNumber, translations, audioEdition],
     queryFn: async () => {
       // Fetch Arabic
       const arabicRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`);
       const arabicJson = await arabicRes.json();
       
-      // Fetch Translation
-      const transRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${translationEdition}`);
-      const transJson = await transRes.json();
+      // Fetch Translations
+      const translationResults = await Promise.all(
+        translations.map(async (edition) => {
+          const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${edition}`);
+          const json = await res.json();
+          return { edition, data: json.data };
+        })
+      );
       
       // Fetch Audio
       const audioRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${audioEdition}`);
@@ -62,7 +73,7 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
 
       return {
         arabic: arabicJson.data,
-        translation: transJson.data,
+        translations: translationResults,
         audio: audioJson.data
       };
     },
@@ -128,6 +139,26 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
     return bookmarks.some(b => b.surahNumber === surahNumber && b.ayahNumber === ayahNumber);
   };
 
+  const toggleMemorize = (ayahNumber: number, text: string) => {
+    if (!surahData) return;
+    const id = `${surahNumber}:${ayahNumber}`;
+    const exists = memorized.some(m => m.id === id);
+    if (exists) {
+      setMemorized(memorizationStore.remove(id));
+    } else {
+      setMemorized(memorizationStore.add({
+        surahNumber,
+        surahName: surahData.arabic.name,
+        ayahNumber,
+        arabicText: text
+      }));
+    }
+  };
+
+  const isMemorized = (ayahNumber: number) => {
+    return memorized.some(m => m.surahNumber === surahNumber && m.ayahNumber === ayahNumber);
+  };
+
   if (isLoading || !surahData) {
     return (
       <div className="space-y-6">
@@ -143,9 +174,60 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
     );
   }
 
-  const { arabic, translation, audio } = surahData;
+  const { arabic, translations: transList, audio } = surahData;
   const isFirstSurah = surahNumber === 1;
   const isLastSurah = surahNumber === 114;
+
+  const shareAyah = async (surahName: string, ayahNumber: number, arabicText: string, translationText: string) => {
+    const element = document.getElementById(`ayah-card-${ayahNumber}`);
+    if (!element) return;
+
+    try {
+      const dataUrl = await toPng(element, {
+        backgroundColor: 'hsl(var(--background))',
+        style: {
+          transform: 'scale(1)',
+        }
+      });
+      
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `ayah-${surahName}-${ayahNumber}.png`, { type: 'image/png' });
+
+      if (navigator.share) {
+        await navigator.share({
+          files: [file],
+          title: `Ayah ${surahName} ${ayahNumber}`,
+          text: `${arabicText}\n\n${translationText}`,
+        });
+      } else {
+        const link = document.createElement('a');
+        link.download = `ayah-${surahName}-${ayahNumber}.png`;
+        link.href = dataUrl;
+        link.click();
+        toast({
+          title: "Image Downloaded",
+          description: "You can now share this image manually.",
+        });
+      }
+    } catch (err) {
+      console.error(err);
+      toast({
+        title: "Error sharing",
+        description: "Failed to generate image.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const availableTranslations = [
+    { id: "en.sahih", name: "English (Sahih Intl)" },
+    { id: "en.pickthall", name: "English (Pickthall)" },
+    { id: "en.yusufali", name: "English (Yusuf Ali)" },
+    { id: "ur.jalandhry", name: "Urdu (Jalandhry)" },
+    { id: "fr.hamidullah", name: "French (Hamidullah)" },
+    { id: "tr.diyanet", name: "Turkish (Diyanet)" },
+    { id: "id.indonesian", name: "Indonesian" },
+  ];
 
   return (
     <div className="space-y-8 pb-12 animate-in fade-in duration-500">
@@ -202,13 +284,50 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
               </SelectContent>
             </Select>
 
-            <Button 
-              variant={showTranslation ? "default" : "outline"} 
-              className="h-10 rounded-lg"
-              onClick={() => setShowTranslation(!showTranslation)}
-            >
-              {isRtl ? "الترجمة" : "Translation"}
-            </Button>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button 
+                  variant={showTranslation ? "default" : "outline"} 
+                  className="h-10 rounded-lg gap-2"
+                >
+                  {isRtl ? "الترجمة" : "Translations"}
+                  <span className="bg-primary-foreground/20 px-1.5 rounded text-xs">{translations.length}</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 p-4">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium text-sm">Select Translations</h4>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="h-7 text-xs"
+                      onClick={() => setShowTranslation(!showTranslation)}
+                    >
+                      {showTranslation ? "Hide All" : "Show All"}
+                    </Button>
+                  </div>
+                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                    {availableTranslations.map((t) => (
+                      <div key={t.id} className="flex items-center space-x-2">
+                        <Checkbox 
+                          id={`trans-${t.id}`} 
+                          checked={translations.includes(t.id)}
+                          onCheckedChange={(checked) => {
+                            if (checked) {
+                              updateSettings({ translations: [...translations, t.id] });
+                            } else {
+                              updateSettings({ translations: translations.filter(id => id !== t.id) });
+                            }
+                          }}
+                        />
+                        <Label htmlFor={`trans-${t.id}`} className="text-sm cursor-pointer flex-1">{t.name}</Label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         </div>
       </div>
@@ -225,23 +344,36 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
       {/* Ayahs List */}
       <div className="space-y-6 max-w-4xl mx-auto">
         {arabic.ayahs.map((ayah: Ayah, index: number) => {
-          const transAyah = translation.ayahs[index];
+          const ayahTranslations = transList.map(t => ({
+            edition: t.edition,
+            text: t.data.ayahs[index].text,
+            name: availableTranslations.find(at => at.id === t.edition)?.name || t.edition
+          }));
           const audioAyah = audio.ayahs[index];
           const isPlaying = playingAyah === index;
           const bookmarked = isBookmarked(ayah.numberInSurah);
+          const memorizedAyah = memorized.some(m => m.surahNumber === surahNumber && m.ayahNumber === ayah.numberInSurah);
           const ayahNote = notes.find(n => n.surahNumber === surahNumber && n.ayahNumber === ayah.numberInSurah);
 
           return (
             <Card 
               key={ayah.number} 
-              id={`ayah-${ayah.numberInSurah}`}
+              id={`ayah-card-${ayah.numberInSurah}`}
               className={`p-6 rounded-3xl transition-all duration-300 ${isPlaying ? 'ring-2 ring-primary ring-offset-4 ring-offset-background bg-primary/5 shadow-xl' : 'hover:shadow-md border-border/50 bg-card/50 backdrop-blur-sm'}`}
             >
               <div className="flex flex-col gap-6">
                 {/* Ayah Actions */}
                 <div className="flex items-center justify-between border-b border-border/50 pb-4">
-                  <div className="w-10 h-10 rounded-full bg-secondary/80 flex items-center justify-center text-primary font-bold text-sm">
-                    {ayah.numberInSurah}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-secondary/80 flex items-center justify-center text-primary font-bold text-sm">
+                      {ayah.numberInSurah}
+                    </div>
+                    {memorizedAyah && (
+                      <div className="flex items-center gap-1 text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-medium">
+                        <Brain className="w-3 h-3" />
+                        MEMORIZED
+                      </div>
+                    )}
                   </div>
                   
                   <div className="flex items-center gap-2">
@@ -253,11 +385,14 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
                     >
                       {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
                     </Button>
-                    <a href={audioAyah.audio} target="_blank" rel="noopener noreferrer" download>
-                      <Button variant="ghost" size="icon" className="rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10">
-                        <Download className="w-4 h-4" />
-                      </Button>
-                    </a>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10"
+                      onClick={() => shareAyah(arabic.name, ayah.numberInSurah, ayah.text, ayahTranslations[0]?.text || "")}
+                    >
+                      <Share2 className="w-4 h-4" />
+                    </Button>
                     <Button 
                       variant="ghost" 
                       size="icon" 
@@ -267,6 +402,16 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
                       {bookmarked ? <BookmarkCheck className="w-5 h-5" /> : <Bookmark className="w-5 h-5" />}
                     </Button>
                     
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className={`rounded-full hover:bg-primary/10 ${memorizedAyah ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+                      onClick={() => toggleMemorize(ayah.numberInSurah, ayah.text)}
+                      title={isRtl ? "حفظ" : "Memorize"}
+                    >
+                      <Brain className={`w-5 h-5 ${memorizedAyah ? 'fill-current' : ''}`} />
+                    </Button>
+
                     {/* Tafsir Drawer */}
                     <Drawer>
                       <DrawerTrigger asChild>
@@ -312,9 +457,20 @@ export default function QuranReader({ params }: { params: { surahNumber: string 
                     </span>
                   </div>
                   
-                  {showTranslation && (
-                    <div className="text-lg leading-relaxed text-muted-foreground/90 font-sans border-l-4 border-primary/20 pl-4 py-1" dir="ltr">
-                      {transAyah.text}
+                  {showTranslation && ayahTranslations.length > 0 && (
+                    <div className="space-y-4 border-l-4 border-primary/20 pl-4 py-1" dir="ltr">
+                      {ayahTranslations.map((t, idx) => (
+                        <div key={t.edition} className={idx > 0 ? "pt-4 border-t border-border/30" : ""}>
+                          {ayahTranslations.length > 1 && (
+                            <div className="text-[10px] font-bold text-primary uppercase tracking-wider mb-1">
+                              {t.name}
+                            </div>
+                          )}
+                          <div className="text-lg leading-relaxed text-muted-foreground/90 font-sans">
+                            {t.text}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>

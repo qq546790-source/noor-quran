@@ -24,6 +24,8 @@ import Bookmarks from "@/pages/bookmarks";
 import Zakat from "@/pages/zakat";
 import Inheritance from "@/pages/inheritance";
 import SettingsPage from "@/pages/settings";
+import Memorization from "@/pages/memorization";
+import Stats from "@/pages/stats";
 
 const queryClient = new QueryClient();
 
@@ -37,6 +39,8 @@ function Router() {
         <Route path="/search" component={QuranSearch} />
         <Route path="/prayer-times" component={PrayerTimes} />
         <Route path="/qibla" component={Qibla} />
+        <Route path="/memorization" component={Memorization} />
+        <Route path="/stats" component={Stats} />
         <Route path="/adhkar" component={Adhkar} />
         <Route path="/duas" component={Duas} />
         <Route path="/tasbih" component={Tasbih} />

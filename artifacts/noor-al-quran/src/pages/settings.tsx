@@ -1,14 +1,56 @@
-import { useSettings } from "@/hooks/use-settings";
+import { useSettings, PrayerNotificationSettings } from "@/hooks/use-settings";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Monitor, Moon, Sun, Type, Globe, Volume2, BookOpen } from "lucide-react";
+import { Monitor, Moon, Sun, Type, Globe, Volume2, BookOpen, Bell } from "lucide-react";
+import { toast } from "sonner";
 
 export default function Settings() {
   const { settings, updateSettings } = useSettings();
   const isRtl = settings.language === "ar";
+
+  const togglePrayerNotification = (prayer: keyof PrayerNotificationSettings["prayers"]) => {
+    const newPrayers = { ...settings.prayerNotifications.prayers, [prayer]: !settings.prayerNotifications.prayers[prayer] };
+    updateSettings({
+      prayerNotifications: {
+        ...settings.prayerNotifications,
+        prayers: newPrayers,
+      }
+    });
+  };
+
+  const handleGlobalNotificationToggle = async (enabled: boolean) => {
+    if (enabled) {
+      if (!("Notification" in window)) {
+        toast.error(isRtl ? "متصفحك لا يدعم التنبيهات" : "Your browser does not support notifications");
+        return;
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        toast.error(isRtl ? "يجب السماح بالتنبيهات لتفعيل هذه الميزة" : "You must grant notification permission to enable this feature");
+        return;
+      }
+    }
+
+    updateSettings({
+      prayerNotifications: {
+        ...settings.prayerNotifications,
+        enabled,
+      }
+    });
+  };
+
+  const prayerKeys = ["fajr", "dhuhr", "asr", "maghrib", "isha"] as const;
+  const prayerLabels: Record<string, { ar: string; en: string }> = {
+    fajr: { ar: "الفجر", en: "Fajr" },
+    dhuhr: { ar: "الظهر", en: "Dhuhr" },
+    asr: { ar: "العصر", en: "Asr" },
+    maghrib: { ar: "المغرب", en: "Maghrib" },
+    isha: { ar: "العشاء", en: "Isha" },
+  };
 
   return (
     <div className="space-y-8 pb-8 animate-in fade-in duration-500 max-w-3xl mx-auto">
@@ -66,6 +108,46 @@ export default function Settings() {
                 </SelectContent>
               </Select>
             </div>
+          </div>
+        </Card>
+
+        {/* Notifications */}
+        <Card className="p-6 bg-card/50 backdrop-blur-md border-border/50">
+          <div className="flex items-center gap-3 mb-6 border-b pb-4">
+            <Bell className="w-5 h-5 text-primary" />
+            <h2 className="text-xl font-semibold">{isRtl ? "التنبيهات" : "Notifications"}</h2>
+          </div>
+          
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <Label className="text-base">{isRtl ? "تنبيهات الصلاة" : "Prayer Notifications"}</Label>
+                <p className="text-sm text-muted-foreground">
+                  {isRtl ? "تلقي تنبيهات عند دخول وقت الصلاة" : "Get notified when it's time to pray"}
+                </p>
+              </div>
+              <Switch 
+                checked={settings.prayerNotifications.enabled} 
+                onCheckedChange={handleGlobalNotificationToggle} 
+              />
+            </div>
+
+            {settings.prayerNotifications.enabled && (
+              <div className="pt-4 grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-border/50">
+                {prayerKeys.map((key) => (
+                  <div key={key} className="flex items-center gap-2">
+                    <Switch
+                      id={`notify-${key}`}
+                      checked={settings.prayerNotifications.prayers[key]}
+                      onCheckedChange={() => togglePrayerNotification(key)}
+                    />
+                    <Label htmlFor={`notify-${key}`} className="text-sm cursor-pointer">
+                      {isRtl ? prayerLabels[key].ar : prayerLabels[key].en}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </Card>
 
